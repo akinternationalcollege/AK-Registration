@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const CONFIG_STORAGE_KEY = 'akhm_config_v2';
+  const CONFIG_STORAGE_KEY = 'akhm_config_v3';
   const SUBS_FALLBACK_KEY = 'akhm_submissions_fallback_v1';
   const IDB_NAME = 'akhm_portal_db';
   const IDB_STORE = 'submissions';
@@ -35,12 +35,10 @@
       '⚡ 2-Min Quick Apply'
     ],
     courses: [
-      'B.Sc. / BHM in Hotel Management (3–4 Years)',
-      'Diploma in Hotel Management & Catering',
-      'Culinary Arts, Bakery & Patisserie',
-      'Food & Beverage Service & Bar Management',
-      'Aviation, Hospitality & Travel Management',
-      'Front Office & Luxury Housekeeping'
+      'BHM Degree (4 Years)',
+      'B.Voc Degree (3 Years)',
+      'Advance Diploma in BHM (2 Years)',
+      'Diploma in BHM (1 Year)'
     ],
     docDefs: DEFAULT_DOCS,
     customFields: [],
@@ -64,15 +62,20 @@
   return sheet;
 }
 
-function doGet() {
+function doGet(e) {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ss.getSheets()[0];
     var rows = sheet.getDataRange().getValues();
+    var reqUser = (e && e.parameter && e.parameter.username) ? String(e.parameter.username).trim().toLowerCase() : '';
     var submissions = [];
     for (var i = 1; i < rows.length; i++) {
       var r = rows[i];
       if (!r[1]) continue;
+      var uname = String(r[24] || '').trim().toLowerCase();
+      if (reqUser && uname !== reqUser) continue;
+      var extra = {};
+      try { extra = r[22] ? JSON.parse(r[22]) : {}; } catch (ex) {}
       submissions.push({
         createdAt: r[0] || '',
         regId: String(r[1]),
@@ -94,7 +97,10 @@ function doGet() {
         janaadhaarNumber: String(r[17] || ''),
         payment: { status: r[18] || 'Unpaid', utr: String(r[19] || ''), amount: Number(r[20] || 2500) },
         counselorRemark: r[23] || '',
-        customValues: r[22] ? JSON.parse(r[22]) : {}
+        username: r[24] || '',
+        documentTextNotes: r[25] || '',
+        docDetailsSummary: r[26] || '',
+        customValues: extra
       });
     }
     var cfgRaw = PropertiesService.getScriptProperties().getProperty('AKHM_SITE_CONFIG');
@@ -125,7 +131,7 @@ function doPost(e) {
         'Student Contact', 'Father Contact', 'Age', 'Gender', 'Address',
         'Course', 'Email', 'DOB', 'Category', '10th %', '12th %',
         'Aadhaar No', 'Jan Aadhaar No', 'Payment Status', 'UTR', 'Amount',
-        'Uploaded Docs Count', 'Extra JSON', 'Remark'
+        'Uploaded Docs Count', 'Extra JSON', 'Remark', 'Username', 'PDF/Doc Text Notes', 'Doc Details'
       ]);
     }
 
@@ -149,7 +155,7 @@ function doPost(e) {
 
     var data = payload.record || payload;
     var docCount = data.documents ? Object.keys(data.documents).length : 0;
-    sheet.appendRow([
+    var rowValues = [
       data.createdAt || new Date().toISOString(),
       data.regId || '',
       data.studentName || '',
@@ -173,8 +179,21 @@ function doPost(e) {
       (data.payment && data.payment.amount) || '',
       docCount,
       JSON.stringify(data.customValues || {}),
-      data.counselorRemark || ''
-    ]);
+      data.counselorRemark || '',
+      data.username || '',
+      data.documentTextNotes || '',
+      JSON.stringify(data.documents || {}).slice(0, 40000)
+    ];
+    var existingRows = sheet.getDataRange().getValues();
+    var updated = false;
+    for (var rIdx = 1; rIdx < existingRows.length; rIdx++) {
+      if (String(existingRows[rIdx][1]) === String(data.regId)) {
+        sheet.getRange(rIdx + 1, 1, 1, rowValues.length).setValues([rowValues]);
+        updated = true;
+        break;
+      }
+    }
+    if (!updated) sheet.appendRow(rowValues);
     return ContentService.createTextOutput(JSON.stringify({ ok: true }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
@@ -464,14 +483,44 @@ function doPost(e) {
     });
   }
 
+  async function extractFileTextPreview(file) {
+    try {
+      const name = (file.name || '').toLowerCase();
+      const type = (file.type || '').toLowerCase();
+      if (type.startsWith('text/') || /\.(txt|csv|md|json)$/i.test(name)) {
+        const txt = await file.text();
+        return txt.slice(0, 4000).trim();
+      }
+      if (type === 'application/pdf' || name.endsWith('.pdf')) {
+        const buf = await file.slice(0, 350000).arrayBuffer();
+        const raw = new TextDecoder('latin1').decode(buf);
+        const matches = [];
+        const re = /\(([^()\\]{2,120})\)/g;
+        let m;
+        while ((m = re.exec(raw)) !== null && matches.length < 150) {
+          const cleaned = m[1].replace(/[^\x20-\x7E]/g, ' ').trim();
+          if (cleaned.length >= 2) matches.push(cleaned);
+        }
+        return matches.join(' ').replace(/\s+/g, ' ').slice(0, 3000).trim();
+      }
+    } catch {
+      return '';
+    }
+    return '';
+  }
+
   async function processUploadedFile(file) {
     const isImage = file.type && file.type.startsWith('image/');
+    const uploadedAt = new Date().toISOString();
     if (!isImage) {
       if (file.size > 4 * 1024 * 1024) {
         throw new Error(`${file.name} exceeds 4 MB limit for PDF/non-image files.`);
       }
-      const dataUrl = await readFileAsDataURL(file);
-      return { name: file.name, type: file.type || 'application/octet-stream', size: file.size, dataUrl };
+      const [dataUrl, textContent] = await Promise.all([
+        readFileAsDataURL(file),
+        extractFileTextPreview(file)
+      ]);
+      return { name: file.name, type: file.type || 'application/octet-stream', size: file.size, uploadedAt, textContent, dataUrl };
     }
 
     const rawUrl = await readFileAsDataURL(file);
@@ -496,9 +545,9 @@ function doPost(e) {
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, w, h);
         const compressed = canvas.toDataURL('image/jpeg', 0.78);
-        resolve({ name: file.name, type: 'image/jpeg', size: compressed.length, dataUrl: compressed });
+        resolve({ name: file.name, type: 'image/jpeg', size: compressed.length, uploadedAt, textContent: '', dataUrl: compressed });
       };
-      img.onerror = () => resolve({ name: file.name, type: file.type, size: file.size, dataUrl: rawUrl });
+      img.onerror = () => resolve({ name: file.name, type: file.type, size: file.size, uploadedAt, textContent: '', dataUrl: rawUrl });
       img.src = rawUrl;
     });
   }
@@ -1157,13 +1206,24 @@ function doPost(e) {
     const litePayload = cloneDeep(record);
     if (litePayload.documents) {
       Object.keys(litePayload.documents).forEach((k) => {
-        litePayload.documents[k] = litePayload.documents[k].map((f) => ({ name: f.name, type: f.type }));
+        litePayload.documents[k] = litePayload.documents[k].map((f) => ({
+          name: f.name,
+          type: f.type,
+          size: f.size,
+          uploadedAt: f.uploadedAt || '',
+          textContent: (f.textContent || '').slice(0, 1500)
+        }));
       });
     }
     delete litePayload.selfie;
     delete litePayload.signature;
+    delete litePayload.studentPasscode;
     if (litePayload.payment) delete litePayload.payment.screenshot;
     return postToCloud({ action: 'submit', record: litePayload });
+  }
+
+  function normalizeUsername(u) {
+    return String(u || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
   }
 
   function buildPassHTML(rec) {
@@ -1180,6 +1240,7 @@ function doPost(e) {
       </div>
       <div class="pass-grid">
         <div class="pass-kv">
+          <div><strong>Username:</strong> <code>${escapeHtml(rec.username || '-')}</code></div>
           <div><strong>Student Name:</strong> ${escapeHtml(rec.studentName)}</div>
           <div><strong>Father's Name:</strong> ${escapeHtml(rec.fatherName)}</div>
           <div><strong>Mother's Name:</strong> ${escapeHtml(rec.motherName)}</div>
@@ -1190,6 +1251,7 @@ function doPost(e) {
           <div><strong>Payment:</strong> <span class="pay-status-pill ${payInfo.pillClass}">${payInfo.label}</span></div>
           <div style="grid-column:1/-1"><strong>Address:</strong> ${escapeHtml(rec.address)}</div>
           <div style="grid-column:1/-1"><strong>Uploaded Documents (${docNames.length}):</strong> ${docNames.length ? escapeHtml(docNames.join(', ')) : 'None attached yet (Optional)'}</div>
+          ${rec.documentTextNotes ? `<div style="grid-column:1/-1"><strong>Document / PDF Text Notes:</strong> ${escapeHtml(rec.documentTextNotes)}</div>` : ''}
         </div>
         <div class="pass-photo-col">
           ${rec.selfie ? `<img src="${rec.selfie}" alt="Student Selfie" />` : '<div style="width:140px;height:140px;border-radius:14px;background:#f3f4f6;display:grid;place-items:center;font-size:0.8rem;color:#6b7280">No Selfie</div>'}
@@ -1212,6 +1274,18 @@ function doPost(e) {
 
     try {
       const regId = `AKHM-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+      const rawUsername = normalizeUsername($('studentUsername').value);
+      const studentNameTrim = $('studentName').value.trim();
+      const autoBase = normalizeUsername(studentNameTrim.split(/\s+/)[0] || 'student') || 'student';
+      const chosenUsername = rawUsername || `${autoBase}${regId.slice(-4)}`;
+      const existingAll = await dbGetAllSubmissions();
+      if (rawUsername && existingAll.some((x) => normalizeUsername(x.username) === chosenUsername)) {
+        showToast(`Username "${chosenUsername}" is already taken! Choose another or use My Form / Pay Later.`);
+        $('studentUsername').classList.add('field-invalid');
+        $('studentUsername').focus();
+        return;
+      }
+
       const customValues = {};
       (appConfig.customFields || []).forEach((cf) => {
         if (cf.type === 'file') {
@@ -1224,8 +1298,10 @@ function doPost(e) {
 
       const record = {
         regId,
+        username: chosenUsername,
+        studentPasscode: $('studentPasscode').value.trim(),
         createdAt: new Date().toISOString(),
-        studentName: $('studentName').value.trim(),
+        studentName: studentNameTrim,
         fatherName: $('fatherName').value.trim(),
         motherName: $('motherName').value.trim(),
         studentContact: $('studentContact').value.trim(),
@@ -1242,6 +1318,7 @@ function doPost(e) {
         aadhaarNumber: $('aadhaarNumber').value.trim(),
         janaadhaarNumber: $('janaadhaarNumber').value.trim(),
         bankAccountNote: $('bankAccountNote').value.trim(),
+        documentTextNotes: $('documentTextNotes').value.trim(),
         customValues,
         documents: cloneDeep(uploadedDocs),
         selfie: selfieDataUrl,
@@ -1263,7 +1340,7 @@ function doPost(e) {
       const waDigits = (appConfig.counselorPhone || '+919460825584').replace(/[^0-9]/g, '');
       const waText = [
         `Hello ${appConfig.counselorName}! New Registration at ${appConfig.collegeName}:`,
-        `Reg ID: ${regId}`,
+        `Reg ID: ${regId} | Username: ${chosenUsername}`,
         `Student: ${record.studentName} (${record.age} yrs, ${record.gender})`,
         `Father: ${record.fatherName} | Mother: ${record.motherName}`,
         `Student Ph: ${record.studentContact} | Father Ph: ${record.fatherContact}`,
@@ -1277,7 +1354,7 @@ function doPost(e) {
       $('registration-success-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
 
       launchConfetti();
-      showToast(`Registration ${regId} submitted!`);
+      showToast(`Registered! Username: ${chosenUsername}`);
       if (adminUnlocked) refreshAdminSubmissions();
     } catch (err) {
       showToast(`Submission error: ${err && err.message ? err.message : 'Please try again'}`);
@@ -1508,10 +1585,15 @@ function doPost(e) {
       const def = (appConfig.docDefs || []).find((d) => d.key === key);
       const label = def ? def.label : key;
       (arr || []).forEach((file, idx) => {
-        const preview = file.type && file.type.startsWith('image/')
+        const preview = file.type && file.type.startsWith('image/') && file.dataUrl
           ? `<img src="${file.dataUrl}" alt="${escapeHtml(label)}" />`
-          : `<div style="margin-top:8px"><a href="${file.dataUrl}" download="${escapeHtml(file.name)}">📄 Download ${escapeHtml(file.name)}</a></div>`;
-        docsHtml += `<div class="dossier-doc-box"><strong>${escapeHtml(label)}${arr.length > 1 ? ` #${idx + 1}` : ''}</strong>${preview}</div>`;
+          : file.dataUrl
+            ? `<div style="margin-top:8px"><a href="${file.dataUrl}" download="${escapeHtml(file.name)}">📄 Download ${escapeHtml(file.name)}</a></div>`
+            : `<div class="muted-text" style="margin-top:6px;">📄 ${escapeHtml(file.name || 'File metadata synced')}</div>`;
+        const textBlock = file.textContent
+          ? `<div class="portal-doc-text-preview" style="margin-top:6px;">${escapeHtml(file.textContent)}</div>`
+          : '';
+        docsHtml += `<div class="dossier-doc-box"><strong>${escapeHtml(label)}${arr.length > 1 ? ` #${idx + 1}` : ''}</strong>${preview}${textBlock}</div>`;
       });
     });
     if (rec.payment && rec.payment.screenshot) {
@@ -1605,18 +1687,18 @@ function doPost(e) {
 
   function exportSubmissionsCSV() {
     const headers = [
-      'RegID', 'CreatedAt', 'StudentName', 'FatherName', 'MotherName',
+      'RegID', 'Username', 'CreatedAt', 'StudentName', 'FatherName', 'MotherName',
       'StudentContact', 'FatherContact', 'Age', 'Gender', 'Address',
       'Course', 'Email', 'DOB', 'Category', '10th', '12th',
-      'AadhaarNo', 'JanAadhaarNo', 'PaymentStatus', 'UTR', 'Amount', 'DocsCount', 'Remark'
+      'AadhaarNo', 'JanAadhaarNo', 'PaymentStatus', 'UTR', 'Amount', 'DocsCount', 'DocTextNotes', 'Remark'
     ];
     const rows = submissionsCache.map((s) => [
-      s.regId, s.createdAt, s.studentName, s.fatherName, s.motherName,
+      s.regId, s.username, s.createdAt, s.studentName, s.fatherName, s.motherName,
       s.studentContact, s.fatherContact, s.age, s.gender, s.address,
       s.course, s.email, s.dob, s.category, s.tenthPercent, s.twelfthPercent,
       s.aadhaarNumber, s.janaadhaarNumber,
       s.payment && s.payment.status, s.payment && s.payment.utr, s.payment && s.payment.amount,
-      Object.keys(s.documents || {}).length, s.counselorRemark
+      Object.keys(s.documents || {}).length, s.documentTextNotes, s.counselorRemark
     ].map(csvCell).join(','));
     const csv = [headers.join(','), ...rows].join('\n');
     downloadTextFile(csv, `akhm-registrations-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv');
@@ -1630,6 +1712,324 @@ function doPost(e) {
     a.download = filename;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // ---------- Returning Student Portal (Private by Username) ----------
+  let portalQrTimerHandle = null;
+  let activePortalRecord = null;
+
+  function stopPortalQrTimer() {
+    if (portalQrTimerHandle) {
+      clearInterval(portalQrTimerHandle);
+      portalQrTimerHandle = null;
+    }
+  }
+
+  function openStudentPortal() {
+    $('student-portal-section').classList.remove('hidden');
+    $('registration-form').classList.add('hidden');
+    $('registration-success-card').classList.add('hidden');
+    $('portal-lookup-error').classList.add('hidden');
+    $('student-portal-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('portal-username-input').focus();
+  }
+
+  function closeStudentPortal() {
+    stopPortalQrTimer();
+    activePortalRecord = null;
+    $('student-portal-section').classList.add('hidden');
+    $('portal-dashboard').classList.add('hidden');
+    $('portal-dashboard').innerHTML = '';
+    $('registration-form').classList.remove('hidden');
+  }
+
+  async function lookupStudentByUsername() {
+    const uname = normalizeUsername($('portal-username-input').value);
+    const pass = ($('portal-passcode-input').value || '').trim();
+    const errEl = $('portal-lookup-error');
+    errEl.classList.add('hidden');
+
+    if (!uname) {
+      errEl.textContent = 'Please enter your username.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    let match = null;
+    const localSubs = await dbGetAllSubmissions();
+    match = localSubs.find((s) => normalizeUsername(s.username) === uname) || null;
+
+    if (appConfig.webhookUrl) {
+      try {
+        const sep = appConfig.webhookUrl.includes('?') ? '&' : '?';
+        const resp = await fetch(`${appConfig.webhookUrl}${sep}username=${encodeURIComponent(uname)}`);
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && Array.isArray(data.submissions) && data.submissions.length) {
+            const remote = data.submissions.find((s) => normalizeUsername(s.username) === uname);
+            if (remote) {
+              match = Object.assign({}, match || {}, remote);
+              if (match.regId) await dbPutSubmission(match);
+            }
+          }
+        }
+      } catch {
+        // Offline / local fallback
+      }
+    }
+
+    if (!match) {
+      errEl.textContent = 'No registration found with that username.';
+      errEl.classList.remove('hidden');
+      $('portal-dashboard').classList.add('hidden');
+      return;
+    }
+
+    if (match.studentPasscode && match.studentPasscode !== pass) {
+      errEl.textContent = 'Incorrect passcode for this username.';
+      errEl.classList.remove('hidden');
+      $('portal-dashboard').classList.add('hidden');
+      return;
+    }
+
+    activePortalRecord = match;
+    renderStudentPortalDashboard(match);
+  }
+
+  function renderStudentPortalDashboard(rec) {
+    stopPortalQrTimer();
+    const dash = $('portal-dashboard');
+    dash.classList.remove('hidden');
+    const payInfo = getPaymentBadgeInfo(rec.payment);
+    const feeAmt = (rec.payment && rec.payment.amount) || appConfig.payment.feeAmount || 2500;
+
+    const payLaterBlock = !payInfo.isPaid ? `
+      <div class="portal-pay-box" id="portal-pay-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <h3 style="margin:0;">💳 Pay Registration Fee Later (₹${escapeHtml(feeAmt)})</h3>
+            <p class="muted-text" style="color:var(--ink-muted);">Pay to <strong>${escapeHtml(appConfig.payment.mobile)}</strong> (${escapeHtml(appConfig.payment.upiId)}) via 10-minute UPI QR.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-portal-gen-qr">⚡ Generate 10-Min Pay QR</button>
+        </div>
+        <div id="portal-qr-area" class="hidden" style="margin-top:14px;">
+          <div class="pay-active">
+            <div class="qr-card-panel">
+              <div class="qr-timer-bar"><span class="live-dot"></span><span>Expires in: <strong id="portal-qr-countdown">10:00</strong></span></div>
+              <div class="qr-svg-wrap" id="portal-qr-svg-wrap"></div>
+              <p class="qr-scan-caption">Amount: <strong>₹${escapeHtml(feeAmt)}</strong></p>
+              <a id="portal-upi-link" href="#" class="btn btn-secondary btn-sm">📱 Open UPI App</a>
+            </div>
+            <div class="pay-confirm-panel">
+              <h4>Submit UTR / Screenshot After Paying</h4>
+              <div class="field-group">
+                <label for="portal-utr-input">12-Digit UTR / Transaction Reference</label>
+                <input type="text" id="portal-utr-input" placeholder="e.g. 612345678901" />
+              </div>
+              <div class="field-group">
+                <label for="portal-pay-shot">Payment Screenshot (Optional)</label>
+                <input type="file" id="portal-pay-shot" accept="image/*" />
+              </div>
+              <button type="button" class="btn btn-success btn-sm" id="btn-portal-confirm-pay">✅ Submit Payment Details</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    ` : '';
+
+    const docChecklistHtml = (appConfig.docDefs || []).filter((d) => d.enabled !== false).map((def) => {
+      const files = (rec.documents && rec.documents[def.key]) || [];
+      const uploaded = files.length > 0;
+      const filesHtml = files.map((f) => {
+        const txtHtml = f.textContent ? `<div class="portal-doc-text-preview">${escapeHtml(f.textContent)}</div>` : '';
+        const dlHtml = f.dataUrl
+          ? `<a href="${f.dataUrl}" download="${escapeHtml(f.name)}" style="font-size:0.78rem;">📄 ${escapeHtml(f.name)}</a>`
+          : `<span style="font-size:0.78rem;">📄 ${escapeHtml(f.name || 'Attached')}</span>`;
+        return `<div>${dlHtml}${txtHtml}</div>`;
+      }).join('');
+      return `
+        <div class="portal-doc-item ${uploaded ? 'is-uploaded' : 'is-missing'}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong>${escapeHtml(def.icon)} ${escapeHtml(def.label)}</strong>
+            <span class="badge-status ${uploaded ? 'badge-paid' : 'badge-unpaid'}">${uploaded ? 'UPLOADED' : 'NOT UPLOADED'}</span>
+          </div>
+          ${filesHtml}
+          <label class="btn btn-outline btn-sm file-btn" style="margin-top:auto;">
+            ${uploaded ? '🔄 Replace / Add' : '📤 Upload Now'}
+            <input type="file" accept="image/*,application/pdf,.txt" ${def.multiple ? 'multiple' : ''} data-portal-doc="${escapeHtml(def.key)}" hidden />
+          </label>
+        </div>
+      `;
+    }).join('');
+
+    dash.innerHTML = `
+      <div class="portal-summary-bar">
+        <div>
+          <span class="opt">Username: <code>${escapeHtml(rec.username)}</code> • Reg ID: <strong>${escapeHtml(rec.regId)}</strong></span>
+          <h3 style="margin:4px 0 0;">Welcome, ${escapeHtml(rec.studentName)}!</h3>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="pay-status-pill ${payInfo.pillClass}">${payInfo.isPaid ? '✓ PAID' : payInfo.isPending ? '⏳ PENDING VERIFY' : '✕ UNPAID'}</span>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-portal-logout">Log Out</button>
+        </div>
+      </div>
+
+      ${payLaterBlock}
+
+      <div class="mt-md">
+        ${buildPassHTML(rec)}
+      </div>
+
+      <div class="mt-md">
+        <h3>📂 Your Document Status (Uploaded vs Not Uploaded)</h3>
+        <div class="portal-checklist-grid">
+          ${docChecklistHtml}
+          <div class="portal-doc-item ${rec.selfie ? 'is-uploaded' : 'is-missing'}">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>🤳 Student Selfie</strong>
+              <span class="badge-status ${rec.selfie ? 'badge-paid' : 'badge-unpaid'}">${rec.selfie ? 'UPLOADED' : 'NOT UPLOADED'}</span>
+            </div>
+            <label class="btn btn-outline btn-sm file-btn" style="margin-top:auto;">
+              ${rec.selfie ? '🔄 Replace Selfie' : '📤 Upload Selfie'}
+              <input type="file" accept="image/*" id="portal-selfie-upload" hidden />
+            </label>
+          </div>
+          <div class="portal-doc-item ${rec.signature ? 'is-uploaded' : 'is-missing'}">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>✍️ Signature</strong>
+              <span class="badge-status ${rec.signature ? 'badge-paid' : 'badge-unpaid'}">${rec.signature ? 'UPLOADED' : 'NOT UPLOADED'}</span>
+            </div>
+            <label class="btn btn-outline btn-sm file-btn" style="margin-top:auto;">
+              ${rec.signature ? '🔄 Replace Sign' : '📤 Upload Sign'}
+              <input type="file" accept="image/*" id="portal-sign-upload" hidden />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-group mt-md">
+        <label for="portal-doc-text-notes">📝 Your Saved Document / PDF Text Details</label>
+        <textarea id="portal-doc-text-notes" rows="3" placeholder="Add or update any certificate details or PDF text...">${escapeHtml(rec.documentTextNotes || '')}</textarea>
+        <div style="margin-top:8px;">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-portal-save-notes">💾 Save Document Text Notes</button>
+        </div>
+      </div>
+    `;
+
+    $('btn-portal-logout').addEventListener('click', () => {
+      stopPortalQrTimer();
+      activePortalRecord = null;
+      dash.classList.add('hidden');
+      dash.innerHTML = '';
+      $('portal-username-input').value = '';
+      $('portal-passcode-input').value = '';
+    });
+
+    if ($('btn-portal-gen-qr')) {
+      $('btn-portal-gen-qr').addEventListener('click', () => {
+        const cfg = appConfig.payment;
+        const ref = `AKHM${Date.now().toString().slice(-6)}`;
+        const upiUri = `upi://pay?pa=${encodeURIComponent(cfg.upiId)}&pn=${encodeURIComponent((cfg.payeeName || 'AK College').slice(0, 32))}&am=${encodeURIComponent(String(feeAmt))}&cu=INR&tn=${encodeURIComponent(ref + ' ' + rec.username)}`;
+        $('portal-qr-svg-wrap').innerHTML = window.SimpleQR.toSVG(upiUri, { size: 200, margin: 4 });
+        $('portal-upi-link').href = upiUri;
+        $('portal-qr-area').classList.remove('hidden');
+
+        let secs = Math.max(1, Number(cfg.qrMinutes || 10)) * 60;
+        $('portal-qr-countdown').textContent = formatMMSS(secs);
+        stopPortalQrTimer();
+        portalQrTimerHandle = setInterval(() => {
+          secs--;
+          const cd = $('portal-qr-countdown');
+          if (cd) cd.textContent = formatMMSS(Math.max(0, secs));
+          if (secs <= 0) {
+            stopPortalQrTimer();
+            const wrap = $('portal-qr-svg-wrap');
+            if (wrap) wrap.innerHTML = '<p class="muted-text">QR expired &amp; vanished. Click Generate again.</p>';
+          }
+        }, 1000);
+      });
+    }
+
+    if ($('btn-portal-confirm-pay')) {
+      $('btn-portal-confirm-pay').addEventListener('click', async () => {
+        const utr = ($('portal-utr-input').value || '').trim();
+        const shotEl = $('portal-pay-shot');
+        const hasShot = shotEl && shotEl.files && shotEl.files[0];
+        if (!utr && !hasShot) {
+          showToast('Enter UTR number or attach payment screenshot.');
+          return;
+        }
+        let shot = null;
+        if (hasShot) shot = await processUploadedFile(shotEl.files[0]);
+        rec.payment = {
+          status: 'UTR Submitted',
+          utr,
+          amount: Number(feeAmt),
+          ref: rec.regId,
+          paidAt: new Date().toISOString(),
+          screenshot: shot
+        };
+        stopPortalQrTimer();
+        await dbPutSubmission(rec);
+        syncToCloudWebhook(rec);
+        showToast('Payment submitted! Status updated to PENDING VERIFY.');
+        renderStudentPortalDashboard(rec);
+      });
+    }
+
+    dash.querySelectorAll('[data-portal-doc]').forEach((inp) => {
+      inp.addEventListener('change', async (e) => {
+        const key = inp.dataset.portalDoc;
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        const def = (appConfig.docDefs || []).find((d) => d.key === key);
+        const maxFiles = (def && def.maxFiles) || 1;
+        try {
+          const processed = [];
+          for (const f of files.slice(0, maxFiles)) processed.push(await processUploadedFile(f));
+          rec.documents = rec.documents || {};
+          rec.documents[key] = processed;
+          await dbPutSubmission(rec);
+          syncToCloudWebhook(rec);
+          showToast(`${def ? def.label : key} updated!`);
+          renderStudentPortalDashboard(rec);
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+    });
+
+    if ($('portal-selfie-upload')) {
+      $('portal-selfie-upload').addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const res = await processUploadedFile(f);
+        rec.selfie = res.dataUrl;
+        await dbPutSubmission(rec);
+        showToast('Selfie updated!');
+        renderStudentPortalDashboard(rec);
+      });
+    }
+
+    if ($('portal-sign-upload')) {
+      $('portal-sign-upload').addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const res = await processUploadedFile(f);
+        rec.signature = res.dataUrl;
+        await dbPutSubmission(rec);
+        showToast('Signature updated!');
+        renderStudentPortalDashboard(rec);
+      });
+    }
+
+    $('btn-portal-save-notes').addEventListener('click', async () => {
+      rec.documentTextNotes = $('portal-doc-text-notes').value.trim();
+      await dbPutSubmission(rec);
+      syncToCloudWebhook(rec);
+      showToast('Document / PDF text notes saved!');
+      renderStudentPortalDashboard(rec);
+    });
   }
 
   // ---------- Event Binding ----------
@@ -1684,6 +2084,21 @@ function doPost(e) {
       showPaymentPane('pay-state-idle');
     });
     $('btn-confirm-payment').addEventListener('click', confirmPaymentWithBank);
+
+    // Returning Student Portal buttons
+    $('btn-open-student-portal').addEventListener('click', openStudentPortal);
+    $('nav-student-portal').addEventListener('click', (e) => {
+      e.preventDefault();
+      openStudentPortal();
+    });
+    $('btn-close-student-portal').addEventListener('click', closeStudentPortal);
+    $('btn-portal-lookup').addEventListener('click', lookupStudentByUsername);
+    $('portal-username-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') lookupStudentByUsername();
+    });
+    $('portal-passcode-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') lookupStudentByUsername();
+    });
 
     // Form submit / reset / pass
     $('registration-form').addEventListener('submit', handleFormSubmit);

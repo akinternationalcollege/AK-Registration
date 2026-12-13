@@ -40,7 +40,7 @@
 
         <div class="hero-actions">
           <a href="#registration-form" class="btn btn-primary btn-lg">Start Registration ✨</a>
-          <a href="#section-payment" class="btn btn-glass btn-lg">Quick Fee QR 💳</a>
+          <button type="button" class="btn btn-glass btn-lg" id="btn-open-student-portal">🔑 My Form / Pay Later</button>
           <a href="#admin-panel-section" class="btn btn-outline-light btn-sm">Counselor / Admin ↓</a>
         </div>
 
@@ -78,6 +78,7 @@
         <a href="#section-documents" class="nav-pill">3. Documents &amp; 4-Page</a>
         <a href="#section-selfie-sign" class="nav-pill">4. Selfie &amp; Sign</a>
         <a href="#section-payment" class="nav-pill">5. Fee QR</a>
+        <a href="#student-portal-section" class="nav-pill" id="nav-student-portal">🔑 Student Portal</a>
       </div>
       <div class="progress-wrap" title="Required fields completion">
         <div class="progress-label">
@@ -92,6 +93,37 @@
 
   <!-- Main Registration Form -->
   <main class="container main-content">
+    <!-- RETURNING STUDENT PORTAL (USERNAME LOOKUP & PAY LATER) -->
+    <section class="form-card student-portal-card hidden" id="student-portal-section">
+      <div class="section-header">
+        <div>
+          <span class="step-tag tag-optional">Private Student Access</span>
+          <h2>🔑 Returning Student Portal</h2>
+          <p class="section-desc">Enter your own <strong>Username</strong> to view your form, uploaded vs missing documents, PDF/text details, or pay your fee later. Only your own record is shown — other students stay private.</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-close-student-portal">✕ Back to New Form</button>
+      </div>
+
+      <div class="portal-login-box" id="portal-login-box">
+        <div class="grid-3">
+          <div class="field-group">
+            <label for="portal-username-input">Your Username</label>
+            <input type="text" id="portal-username-input" placeholder="e.g. aarav2026" autocomplete="username" />
+          </div>
+          <div class="field-group">
+            <label for="portal-passcode-input">Passcode <span class="opt">(Only if you set one)</span></label>
+            <input type="password" id="portal-passcode-input" placeholder="Optional passcode" />
+          </div>
+          <div class="field-group" style="justify-content:flex-end;">
+            <button type="button" class="btn btn-primary" id="btn-portal-lookup">🔍 Open My Application</button>
+          </div>
+        </div>
+        <p class="error-text hidden" id="portal-lookup-error" style="color:#b91c1c;"></p>
+      </div>
+
+      <div class="hidden" id="portal-dashboard"></div>
+    </section>
+
     <form id="registration-form" novalidate>
       <!-- SECTION 1: REQUIRED BASIC INFO -->
       <section class="form-card card-pop-1" id="section-basic">
@@ -151,6 +183,17 @@
         <div class="field-group mt-md">
           <label for="address">Full Residential Address <span class="req">*</span></label>
           <textarea id="address" name="address" rows="2" placeholder="House No., Street / Mohalla, City / Tehsil, District, State, PIN Code" required></textarea>
+        </div>
+
+        <div class="grid-2 mt-md">
+          <div class="field-group">
+            <label for="studentUsername">Create Your Username <span class="opt">(For checking form &amp; paying later)</span></label>
+            <input type="text" id="studentUsername" name="studentUsername" placeholder="e.g. aarav2026 (auto-created if left blank)" autocomplete="username" />
+          </div>
+          <div class="field-group">
+            <label for="studentPasscode">Student Passcode <span class="opt">(Optional privacy lock)</span></label>
+            <input type="password" id="studentPasscode" name="studentPasscode" placeholder="Optional 4+ char secret PIN" autocomplete="new-password" />
+          </div>
         </div>
       </section>
 
@@ -239,6 +282,11 @@
 
         <div class="docs-grid" id="docs-grid">
           <!-- Rendered cleanly by JS from DOCUMENT_DEFS so Admin can toggle/rename labels -->
+        </div>
+
+        <div class="field-group mt-md">
+          <label for="documentTextNotes">Document / PDF Text Details &amp; Notes <span class="opt">(Optional — any text/details you enter or upload from PDFs are saved)</span></label>
+          <textarea id="documentTextNotes" name="documentTextNotes" rows="3" placeholder="Paste or type any certificate numbers, PDF text details, or remarks about your documents..."></textarea>
         </div>
       </section>
 
