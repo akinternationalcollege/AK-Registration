@@ -52,7 +52,7 @@
       bankVerifyApi: ''
     },
     webhookUrl: '',
-    adminPin: 'CHETNA2026'
+    adminPin: 'CHETANA2026'
   };
 
   const APPS_SCRIPT_TEMPLATE = `function getOrCreateSheet(ss, name, headers) {
@@ -317,6 +317,7 @@ function doPost(e) {
       if (!Array.isArray(merged.customFields)) merged.customFields = [];
       if (!Array.isArray(merged.courses)) merged.courses = cloneDeep(DEFAULT_CONFIG.courses);
       if (!Array.isArray(merged.highlights)) merged.highlights = cloneDeep(DEFAULT_CONFIG.highlights);
+      if (merged.adminPin === 'CHETNA2026') merged.adminPin = 'CHETANA2026';
       return merged;
     } catch {
       return cloneDeep(DEFAULT_CONFIG);

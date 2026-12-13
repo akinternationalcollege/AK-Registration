@@ -18,7 +18,7 @@ A cheerful, mobile-friendly student admission & registration website tailored fo
   - Active 10-minute countdown timer; QR vanishes automatically when expired or completed
   - Supports UTR / screenshot recording + optional live Bank/Payment Gateway API URL for server-side verification
 - **Bottom Admin & Counselor Backend Panel**:
-  - Default PIN: `CHETNA2026` (changeable inside Admin)
+  - PIN-protected access (configurable inside Admin → GitHub & Security)
   - View/filter submissions, inspect uploaded docs/selfie/signature, verify payments, export CSV/JSON, customize college branding/themes/courses, add custom fields dynamically, and configure Google Sheets cloud sync.
 
 ## Important Note on GitHub Pages (Static Hosting)
