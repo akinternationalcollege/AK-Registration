@@ -416,11 +416,26 @@ function doPost(e) {
         tx.onerror = () => reject(tx.error);
       });
     } catch {
-      const existing = await dbGetAllSubmissions();
-      const idx = existing.findIndex((x) => x.regId === record.regId);
-      if (idx >= 0) existing[idx] = record;
-      else existing.unshift(record);
-      localStorage.setItem(SUBS_FALLBACK_KEY, JSON.stringify(existing));
+      try {
+        const existing = await dbGetAllSubmissions();
+        const idx = existing.findIndex((x) => x.regId === record.regId);
+        if (idx >= 0) existing[idx] = record;
+        else existing.unshift(record);
+        localStorage.setItem(SUBS_FALLBACK_KEY, JSON.stringify(existing));
+      } catch {
+        // Fallback if localStorage quota is tight: save record without heavy base64 blobs
+        try {
+          const lite = cloneDeep(record);
+          lite.documents = {};
+          lite.selfie = '';
+          lite.signature = '';
+          const existing = (await dbGetAllSubmissions()).slice(0, 20);
+          existing.unshift(lite);
+          localStorage.setItem(SUBS_FALLBACK_KEY, JSON.stringify(existing));
+        } catch {
+          // Ignore storage quota failure so pass display & cloud sync still succeed
+        }
+      }
     }
   }
 
@@ -731,6 +746,7 @@ function doPost(e) {
     $('req-progress-text').textContent = `${filled}/${total}`;
     $('req-progress-bar').style.width = `${pct}%`;
 
+    $('submit-readiness-msg').style.color = '';
     if (filled === total) {
       $('submit-readiness-msg').textContent = 'All 8 required fields complete! You can submit anytime — everything else is optional.';
     } else {
@@ -1085,13 +1101,26 @@ function doPost(e) {
   }
 
   // ---------- Form Submission ----------
+  const CORE_FIELD_LABELS = {
+    studentName: 'Student Full Name',
+    fatherName: "Father's Name",
+    motherName: "Mother's Name",
+    studentContact: 'Student Contact',
+    fatherContact: "Father's Contact",
+    age: 'Age',
+    gender: 'Gender',
+    address: 'Address'
+  };
+
   function validateRequiredFields() {
     let firstInvalid = null;
+    const missingNames = [];
     document.querySelectorAll('.field-invalid').forEach((el) => el.classList.remove('field-invalid'));
 
     CORE_REQUIRED_IDS.forEach((id) => {
       const el = $(id);
       if (!el || !String(el.value || '').trim()) {
+        missingNames.push(CORE_FIELD_LABELS[id] || id);
         if (el) {
           el.classList.add('field-invalid');
           if (!firstInvalid) firstInvalid = el;
@@ -1104,17 +1133,21 @@ function doPost(e) {
       const el = $(`cf_${cf.id}`);
       const hasVal = cf.type === 'file' ? Boolean(customFileValues[cf.id]) : Boolean(el && String(el.value || '').trim());
       if (!hasVal && el) {
+        missingNames.push(cf.label);
         el.classList.add('field-invalid');
         if (!firstInvalid) firstInvalid = el;
       }
     });
 
     if (firstInvalid) {
+      $('submit-readiness-msg').textContent = `Please fill required field(s): ${missingNames.join(', ')}`;
+      $('submit-readiness-msg').style.color = '#fca5a5';
       firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
       firstInvalid.focus();
-      showToast('Please fill the required fields marked with *');
+      showToast(`Missing: ${missingNames[0]}`);
       return false;
     }
+    $('submit-readiness-msg').style.color = '';
     return true;
   }
 
@@ -1167,77 +1200,93 @@ function doPost(e) {
   }
 
   async function handleFormSubmit(e) {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
     if (!validateRequiredFields()) return;
 
-    const regId = `AKHM-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 9000))}`;
-    const customValues = {};
-    (appConfig.customFields || []).forEach((cf) => {
-      if (cf.type === 'file') {
-        if (customFileValues[cf.id]) customValues[cf.label] = customFileValues[cf.id];
-      } else {
-        const el = $(`cf_${cf.id}`);
-        if (el && el.value) customValues[cf.label] = el.value;
+    const submitBtn = $('btn-submit-form');
+    const origBtnText = submitBtn ? submitBtn.textContent : '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = '⏳ Submitting...';
+    }
+
+    try {
+      const regId = `AKHM-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+      const customValues = {};
+      (appConfig.customFields || []).forEach((cf) => {
+        if (cf.type === 'file') {
+          if (customFileValues[cf.id]) customValues[cf.label] = customFileValues[cf.id];
+        } else {
+          const el = $(`cf_${cf.id}`);
+          if (el && el.value) customValues[cf.label] = el.value;
+        }
+      });
+
+      const record = {
+        regId,
+        createdAt: new Date().toISOString(),
+        studentName: $('studentName').value.trim(),
+        fatherName: $('fatherName').value.trim(),
+        motherName: $('motherName').value.trim(),
+        studentContact: $('studentContact').value.trim(),
+        fatherContact: $('fatherContact').value.trim(),
+        age: $('age').value.trim(),
+        gender: $('gender').value,
+        address: $('address').value.trim(),
+        course: $('course').value,
+        email: $('email').value.trim(),
+        dob: $('dob').value,
+        category: $('category').value,
+        tenthPercent: $('tenthPercent').value.trim(),
+        twelfthPercent: $('twelfthPercent').value.trim(),
+        aadhaarNumber: $('aadhaarNumber').value.trim(),
+        janaadhaarNumber: $('janaadhaarNumber').value.trim(),
+        bankAccountNote: $('bankAccountNote').value.trim(),
+        customValues,
+        documents: cloneDeep(uploadedDocs),
+        selfie: selfieDataUrl,
+        signature: hasDrawnSignature ? signatureDataUrl : '',
+        payment: cloneDeep(paymentState),
+        counselorRemark: ''
+      };
+
+      await dbPutSubmission(record);
+      syncToCloudWebhook(record);
+
+      // Show celebratory pass
+      $('pass-college-title').textContent = appConfig.collegeName;
+      $('pass-counselor').textContent = appConfig.counselorName;
+      $('pass-phone').textContent = appConfig.counselorPhone;
+      $('pass-reg-id').textContent = regId;
+      $('pass-body-content').innerHTML = buildPassHTML(record);
+
+      const waDigits = (appConfig.counselorPhone || '+919460825584').replace(/[^0-9]/g, '');
+      const waText = [
+        `Hello ${appConfig.counselorName}! New Registration at ${appConfig.collegeName}:`,
+        `Reg ID: ${regId}`,
+        `Student: ${record.studentName} (${record.age} yrs, ${record.gender})`,
+        `Father: ${record.fatherName} | Mother: ${record.motherName}`,
+        `Student Ph: ${record.studentContact} | Father Ph: ${record.fatherContact}`,
+        `Course: ${record.course || 'Undecided'}`,
+        `Payment: ${record.payment.status}${record.payment.utr ? ' | UTR: ' + record.payment.utr : ''}`
+      ].join('\n');
+      $('btn-wa-share-pass').href = `https://wa.me/${waDigits}?text=${encodeURIComponent(waText)}`;
+
+      $('registration-form').classList.add('hidden');
+      $('registration-success-card').classList.remove('hidden');
+      $('registration-success-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      launchConfetti();
+      showToast(`Registration ${regId} submitted!`);
+      if (adminUnlocked) refreshAdminSubmissions();
+    } catch (err) {
+      showToast(`Submission error: ${err && err.message ? err.message : 'Please try again'}`);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origBtnText || '🎉 Submit Registration';
       }
-    });
-
-    const record = {
-      regId,
-      createdAt: new Date().toISOString(),
-      studentName: $('studentName').value.trim(),
-      fatherName: $('fatherName').value.trim(),
-      motherName: $('motherName').value.trim(),
-      studentContact: $('studentContact').value.trim(),
-      fatherContact: $('fatherContact').value.trim(),
-      age: $('age').value.trim(),
-      gender: $('gender').value,
-      address: $('address').value.trim(),
-      course: $('course').value,
-      email: $('email').value.trim(),
-      dob: $('dob').value,
-      category: $('category').value,
-      tenthPercent: $('tenthPercent').value.trim(),
-      twelfthPercent: $('twelfthPercent').value.trim(),
-      aadhaarNumber: $('aadhaarNumber').value.trim(),
-      janaadhaarNumber: $('janaadhaarNumber').value.trim(),
-      bankAccountNote: $('bankAccountNote').value.trim(),
-      customValues,
-      documents: cloneDeep(uploadedDocs),
-      selfie: selfieDataUrl,
-      signature: hasDrawnSignature ? signatureDataUrl : '',
-      payment: cloneDeep(paymentState),
-      counselorRemark: ''
-    };
-
-    await dbPutSubmission(record);
-    await syncToCloudWebhook(record);
-
-    // Show celebratory pass
-    $('pass-college-title').textContent = appConfig.collegeName;
-    $('pass-counselor').textContent = appConfig.counselorName;
-    $('pass-phone').textContent = appConfig.counselorPhone;
-    $('pass-reg-id').textContent = regId;
-    $('pass-body-content').innerHTML = buildPassHTML(record);
-
-    const waDigits = (appConfig.counselorPhone || '+919460825584').replace(/[^0-9]/g, '');
-    const waText = [
-      `Hello ${appConfig.counselorName}! New Registration at ${appConfig.collegeName}:`,
-      `Reg ID: ${regId}`,
-      `Student: ${record.studentName} (${record.age} yrs, ${record.gender})`,
-      `Father: ${record.fatherName} | Mother: ${record.motherName}`,
-      `Student Ph: ${record.studentContact} | Father Ph: ${record.fatherContact}`,
-      `Course: ${record.course || 'Undecided'}`,
-      `Payment: ${record.payment.status}${record.payment.utr ? ' | UTR: ' + record.payment.utr : ''}`
-    ].join('\n');
-    $('btn-wa-share-pass').href = `https://wa.me/${waDigits}?text=${encodeURIComponent(waText)}`;
-
-    $('registration-form').classList.add('hidden');
-    $('registration-success-card').classList.remove('hidden');
-    $('registration-success-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-    launchConfetti();
-    showToast(`Registration ${regId} submitted!`);
-    if (adminUnlocked) refreshAdminSubmissions();
+    }
   }
 
   function resetWholeForm() {
