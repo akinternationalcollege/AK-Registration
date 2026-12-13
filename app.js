@@ -1660,8 +1660,16 @@ function doPost(e) {
       $('admin-pin-input').focus();
     });
 
-    const attemptUnlock = () => {
+    const attemptUnlock = async () => {
+      const btn = $('btn-unlock-admin');
       const pin = $('admin-pin-input').value;
+      if (appConfig.webhookUrl) {
+        btn.disabled = true;
+        btn.textContent = 'Syncing...';
+        await syncFromCloud();
+        btn.disabled = false;
+        btn.textContent = 'Unlock Panel';
+      }
       if (pin === appConfig.adminPin) {
         adminUnlocked = true;
         $('admin-pin-error').classList.add('hidden');
@@ -1670,7 +1678,6 @@ function doPost(e) {
         $('admin-pin-input').value = '';
         populateAdminEditorFields();
         refreshAdminSubmissions();
-        syncFromCloud();
         showToast('Admin Panel Unlocked!');
       } else {
         $('admin-pin-error').classList.remove('hidden');
@@ -1884,7 +1891,11 @@ function doPost(e) {
       appConfig.adminPin = np;
       saveConfig(appConfig);
       $('cfg-new-pin').value = '';
-      showToast('Admin PIN updated!');
+      if (appConfig.webhookUrl) {
+        showToast('Admin PIN updated on this device & pushed to Cloud Sync!');
+      } else {
+        showToast('PIN saved on THIS device only. Connect Cloud Sync (Tab 5) so it updates all devices!');
+      }
     });
 
     $('btn-export-config').addEventListener('click', () => {
