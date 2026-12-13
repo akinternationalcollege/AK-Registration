@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const CONFIG_STORAGE_KEY = 'akhm_config_v1';
+  const CONFIG_STORAGE_KEY = 'akhm_config_v2';
   const SUBS_FALLBACK_KEY = 'akhm_submissions_fallback_v1';
   const IDB_NAME = 'akhm_portal_db';
   const IDB_STORE = 'submissions';
@@ -49,7 +49,7 @@
       upiId: '9460825584@upi',
       payeeName: 'AK International College (Chetna Mam)',
       mobile: '+919460825584',
-      feeAmount: 500,
+      feeAmount: 2500,
       qrMinutes: 10,
       bankVerifyApi: ''
     },
@@ -57,19 +57,97 @@
     adminPin: 'CHETNA2026'
   };
 
-  const APPS_SCRIPT_TEMPLATE = `function doPost(e) {
+  const APPS_SCRIPT_TEMPLATE = `function getOrCreateSheet(ss, name, headers) {
+  var sheet = ss.getSheetByName(name);
+  if (!sheet) sheet = ss.insertSheet(name);
+  if (sheet.getLastRow() === 0 && headers) sheet.appendRow(headers);
+  return sheet;
+}
+
+function doGet() {
   try {
-    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-    var data = JSON.parse(e.postData.contents);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheets()[0];
+    var rows = sheet.getDataRange().getValues();
+    var submissions = [];
+    for (var i = 1; i < rows.length; i++) {
+      var r = rows[i];
+      if (!r[1]) continue;
+      submissions.push({
+        createdAt: r[0] || '',
+        regId: String(r[1]),
+        studentName: r[2] || '',
+        fatherName: r[3] || '',
+        motherName: r[4] || '',
+        studentContact: String(r[5] || ''),
+        fatherContact: String(r[6] || ''),
+        age: String(r[7] || ''),
+        gender: r[8] || '',
+        address: r[9] || '',
+        course: r[10] || '',
+        email: r[11] || '',
+        dob: r[12] || '',
+        category: r[13] || '',
+        tenthPercent: r[14] || '',
+        twelfthPercent: r[15] || '',
+        aadhaarNumber: String(r[16] || ''),
+        janaadhaarNumber: String(r[17] || ''),
+        payment: { status: r[18] || 'Unpaid', utr: String(r[19] || ''), amount: Number(r[20] || 2500) },
+        counselorRemark: r[23] || '',
+        customValues: r[22] ? JSON.parse(r[22]) : {}
+      });
+    }
+    var cfgRaw = PropertiesService.getScriptProperties().getProperty('AKHM_SITE_CONFIG');
+    var config = cfgRaw ? JSON.parse(cfgRaw) : null;
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, config: config, submissions: submissions }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doPost(e) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheets()[0];
+    var payload = JSON.parse(e.postData.contents);
+    var action = payload.action || 'submit';
+
+    if (action === 'saveConfig' && payload.config) {
+      PropertiesService.getScriptProperties().setProperty('AKHM_SITE_CONFIG', JSON.stringify(payload.config));
+      return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+    }
+
     if (sheet.getLastRow() === 0) {
       sheet.appendRow([
         'Timestamp', 'Reg ID', 'Student Name', 'Father Name', 'Mother Name',
         'Student Contact', 'Father Contact', 'Age', 'Gender', 'Address',
         'Course', 'Email', 'DOB', 'Category', '10th %', '12th %',
         'Aadhaar No', 'Jan Aadhaar No', 'Payment Status', 'UTR', 'Amount',
-        'Uploaded Docs Count', 'Extra JSON'
+        'Uploaded Docs Count', 'Extra JSON', 'Remark'
       ]);
     }
+
+    if (action === 'updatePayment' || action === 'delete') {
+      var dataRows = sheet.getDataRange().getValues();
+      for (var i = 1; i < dataRows.length; i++) {
+        if (String(dataRows[i][1]) === String(payload.regId)) {
+          if (action === 'delete') {
+            sheet.deleteRow(i + 1);
+          } else {
+            sheet.getRange(i + 1, 19).setValue(payload.status || 'Unpaid');
+            sheet.getRange(i + 1, 20).setValue(payload.utr || '');
+            sheet.getRange(i + 1, 21).setValue(payload.amount || '');
+            sheet.getRange(i + 1, 24).setValue(payload.remark || '');
+          }
+          break;
+        }
+      }
+      return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var data = payload.record || payload;
     var docCount = data.documents ? Object.keys(data.documents).length : 0;
     sheet.appendRow([
       data.createdAt || new Date().toISOString(),
@@ -94,7 +172,8 @@
       (data.payment && data.payment.utr) || '',
       (data.payment && data.payment.amount) || '',
       docCount,
-      JSON.stringify(data.customValues || {})
+      JSON.stringify(data.customValues || {}),
+      data.counselorRemark || ''
     ]);
     return ContentService.createTextOutput(JSON.stringify({ ok: true }))
       .setMimeType(ContentService.MimeType.JSON);
@@ -225,9 +304,63 @@
     }
   }
 
-  function saveConfig(cfg) {
+  function saveConfig(cfg, pushCloud = true) {
     appConfig = cfg;
     localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(cfg));
+    if (pushCloud) {
+      postToCloud({ action: 'saveConfig', config: cfg });
+    }
+  }
+
+  async function postToCloud(payload) {
+    const url = (appConfig.webhookUrl || '').trim();
+    if (!url) return false;
+    try {
+      await fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(payload)
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function syncFromCloud() {
+    const url = (appConfig.webhookUrl || '').trim();
+    if (!url) return false;
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) return false;
+      const data = await resp.json();
+      if (data && data.config) {
+        const merged = Object.assign(cloneDeep(DEFAULT_CONFIG), data.config);
+        merged.payment = Object.assign(cloneDeep(DEFAULT_CONFIG.payment), data.config.payment || {});
+        merged.webhookUrl = url;
+        saveConfig(merged, false);
+        applySiteConfig();
+        if (adminUnlocked) populateAdminEditorFields();
+      }
+      if (data && Array.isArray(data.submissions)) {
+        const localSubs = await dbGetAllSubmissions();
+        const localMap = new Map(localSubs.map((s) => [s.regId, s]));
+        for (const remote of data.submissions) {
+          if (!remote || !remote.regId) continue;
+          const local = localMap.get(remote.regId) || {};
+          const mergedRec = Object.assign({}, local, remote);
+          if (local.documents && !remote.documents) mergedRec.documents = local.documents;
+          if (local.selfie && !remote.selfie) mergedRec.selfie = local.selfie;
+          if (local.signature && !remote.signature) mergedRec.signature = local.signature;
+          await dbPutSubmission(mergedRec);
+        }
+        if (adminUnlocked) refreshAdminSubmissions();
+      }
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   // ---------- IndexedDB Submission Persistence ----------
@@ -803,7 +936,7 @@
     const cfg = appConfig.payment;
     const ref = `AKHM${Date.now().toString().slice(-6)}`;
     const studentName = ($('studentName').value || 'Student').trim().slice(0, 20);
-    const amount = Number(cfg.feeAmount || 500);
+    const amount = Number(cfg.feeAmount || 2500);
     const pn = (cfg.payeeName || 'AK International College').slice(0, 32);
     const tn = `${ref} ${studentName}`.trim().slice(0, 35);
 
@@ -988,28 +1121,16 @@
   async function syncToCloudWebhook(record) {
     const url = (appConfig.webhookUrl || '').trim();
     if (!url) return false;
-    try {
-      // Strip heavy base64 images from Google Sheets row payload while keeping metadata & counts
-      const litePayload = cloneDeep(record);
-      if (litePayload.documents) {
-        Object.keys(litePayload.documents).forEach((k) => {
-          litePayload.documents[k] = litePayload.documents[k].map((f) => ({ name: f.name, type: f.type }));
-        });
-      }
-      delete litePayload.selfie;
-      delete litePayload.signature;
-      if (litePayload.payment) delete litePayload.payment.screenshot;
-
-      await fetch(url, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify(litePayload)
+    const litePayload = cloneDeep(record);
+    if (litePayload.documents) {
+      Object.keys(litePayload.documents).forEach((k) => {
+        litePayload.documents[k] = litePayload.documents[k].map((f) => ({ name: f.name, type: f.type }));
       });
-      return true;
-    } catch {
-      return false;
     }
+    delete litePayload.selfie;
+    delete litePayload.signature;
+    if (litePayload.payment) delete litePayload.payment.screenshot;
+    return postToCloud({ action: 'submit', record: litePayload });
   }
 
   function buildPassHTML(rec) {
@@ -1079,9 +1200,6 @@
       twelfthPercent: $('twelfthPercent').value.trim(),
       aadhaarNumber: $('aadhaarNumber').value.trim(),
       janaadhaarNumber: $('janaadhaarNumber').value.trim(),
-      bloodGroup: $('bloodGroup').value,
-      uniformSize: $('uniformSize').value,
-      hostelPref: $('hostelPref').value,
       bankAccountNote: $('bankAccountNote').value.trim(),
       customValues,
       documents: cloneDeep(uploadedDocs),
@@ -1170,7 +1288,7 @@
     $('cfg-upiId').value = appConfig.payment.upiId || '';
     $('cfg-payeeName').value = appConfig.payment.payeeName || '';
     $('cfg-payMobile').value = appConfig.payment.mobile || '';
-    $('cfg-feeAmount').value = appConfig.payment.feeAmount || 500;
+    $('cfg-feeAmount').value = appConfig.payment.feeAmount || 2500;
     $('cfg-qrMinutes').value = appConfig.payment.qrMinutes || 10;
     $('cfg-bankVerifyApi').value = appConfig.payment.bankVerifyApi || '';
     $('cfg-showPayment').checked = appConfig.payment.showPayment !== false;
@@ -1249,11 +1367,23 @@
     });
   }
 
-  async function setSubmissionPaymentStatus(rec, status, remark) {
+  async function setSubmissionPaymentStatus(rec, status, remark, extraPay) {
     rec.payment = rec.payment || {};
     rec.payment.status = status;
+    if (extraPay) {
+      if (extraPay.amount !== undefined) rec.payment.amount = Number(extraPay.amount) || 0;
+      if (extraPay.utr !== undefined) rec.payment.utr = extraPay.utr;
+    }
     if (typeof remark === 'string') rec.counselorRemark = remark;
     await dbPutSubmission(rec);
+    postToCloud({
+      action: 'updatePayment',
+      regId: rec.regId,
+      status: rec.payment.status,
+      utr: rec.payment.utr || '',
+      amount: rec.payment.amount ?? appConfig.payment.feeAmount,
+      remark: rec.counselorRemark || ''
+    });
     const label = getPaymentBadgeInfo(rec.payment).label;
     showToast(`${rec.regId} updated to ${label}!`);
     refreshAdminSubmissions();
@@ -1309,6 +1439,7 @@
       attachTwoTapConfirm(tr.querySelector('[data-unpaid-id]'), '⚠️ Confirm Unpaid?', () => setSubmissionPaymentStatus(s, 'Unpaid'));
       attachTwoTapConfirm(tr.querySelector('[data-del-id]'), '⚠️ Confirm Del?', async () => {
         await dbDeleteSubmission(s.regId);
+        postToCloud({ action: 'delete', regId: s.regId });
         showToast(`Deleted ${s.regId}`);
         refreshAdminSubmissions();
       });
@@ -1351,14 +1482,30 @@
         <div><strong>Email:</strong> ${escapeHtml(rec.email || '-')}</div>
         <div><strong>DOB:</strong> ${escapeHtml(rec.dob || '-')}</div>
         <div><strong>Category:</strong> ${escapeHtml(rec.category || '-')}</div>
-        <div><strong>Blood Group / Coat:</strong> ${escapeHtml(rec.bloodGroup || '-')} / ${escapeHtml(rec.uniformSize || '-')}</div>
         <div><strong>10th Details:</strong> ${escapeHtml(rec.tenthPercent || '-')}</div>
         <div><strong>12th Details:</strong> ${escapeHtml(rec.twelfthPercent || '-')}</div>
         <div><strong>Aadhaar No:</strong> ${escapeHtml(rec.aadhaarNumber || '-')}</div>
         <div><strong>Jan Aadhaar No:</strong> ${escapeHtml(rec.janaadhaarNumber || '-')}</div>
-        <div><strong>Hostel/Transport:</strong> ${escapeHtml(rec.hostelPref || '-')}</div>
         <div><strong>Bank Note:</strong> ${escapeHtml(rec.bankAccountNote || '-')}</div>
         ${customHtml}
+      </div>
+      <div class="grid-3">
+        <div class="field-group">
+          <label for="dossier-pay-status">Payment Status</label>
+          <select id="dossier-pay-status">
+            <option value="Unpaid" ${(!rec.payment || rec.payment.status === 'Unpaid') ? 'selected' : ''}>UNPAID (Red)</option>
+            <option value="UTR Submitted" ${(rec.payment && rec.payment.status === 'UTR Submitted') ? 'selected' : ''}>PENDING VERIFY (Amber)</option>
+            <option value="Verified" ${(rec.payment && rec.payment.status === 'Verified') ? 'selected' : ''}>PAID (Green)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="dossier-pay-amount">Fee Amount (₹)</label>
+          <input type="number" id="dossier-pay-amount" min="0" value="${escapeHtml((rec.payment && rec.payment.amount) || appConfig.payment.feeAmount)}" />
+        </div>
+        <div class="field-group">
+          <label for="dossier-pay-utr">UTR / Reference ID</label>
+          <input type="text" id="dossier-pay-utr" value="${escapeHtml((rec.payment && rec.payment.utr) || '')}" placeholder="UTR or Cash / Receipt" />
+        </div>
       </div>
       <div class="field-group">
         <label for="dossier-remark-input">Counselor Remark / Verification Note</label>
@@ -1373,26 +1520,29 @@
     $('dossier-foot').innerHTML = `
       <button type="button" class="btn btn-success btn-sm" id="btn-dossier-verify-pay">✅ Mark PAID</button>
       <button type="button" class="btn btn-outline btn-sm" id="btn-dossier-unpaid-pay" style="border-color:#ef4444;color:#b91c1c;">✕ Mark UNPAID</button>
-      <button type="button" class="btn btn-primary btn-sm" id="btn-dossier-save-remark">💾 Save Remark</button>
+      <button type="button" class="btn btn-primary btn-sm" id="btn-dossier-save-remark">💾 Save Fee &amp; Remark</button>
       <button type="button" class="btn btn-outline btn-sm" id="btn-dossier-close">Close</button>
     `;
 
+    const readDossierPay = () => ({
+      amount: $('dossier-pay-amount').value,
+      utr: $('dossier-pay-utr').value.trim()
+    });
+
     attachTwoTapConfirm($('btn-dossier-verify-pay'), '⚠️ Click Again to Confirm PAID', async () => {
-      await setSubmissionPaymentStatus(rec, 'Verified', $('dossier-remark-input').value.trim());
+      await setSubmissionPaymentStatus(rec, 'Verified', $('dossier-remark-input').value.trim(), readDossierPay());
       $('dossier-modal').classList.add('hidden');
     });
 
     attachTwoTapConfirm($('btn-dossier-unpaid-pay'), '⚠️ Click Again to Confirm UNPAID', async () => {
-      await setSubmissionPaymentStatus(rec, 'Unpaid', $('dossier-remark-input').value.trim());
+      await setSubmissionPaymentStatus(rec, 'Unpaid', $('dossier-remark-input').value.trim(), readDossierPay());
       $('dossier-modal').classList.add('hidden');
     });
 
     $('btn-dossier-save-remark').addEventListener('click', async () => {
-      rec.counselorRemark = $('dossier-remark-input').value.trim();
-      await dbPutSubmission(rec);
-      showToast('Remark saved!');
+      const nextStatus = $('dossier-pay-status').value;
+      await setSubmissionPaymentStatus(rec, nextStatus, $('dossier-remark-input').value.trim(), readDossierPay());
       $('dossier-modal').classList.add('hidden');
-      refreshAdminSubmissions();
     });
 
     $('btn-dossier-close').addEventListener('click', () => $('dossier-modal').classList.add('hidden'));
@@ -1520,6 +1670,7 @@
         $('admin-pin-input').value = '';
         populateAdminEditorFields();
         refreshAdminSubmissions();
+        syncFromCloud();
         showToast('Admin Panel Unlocked!');
       } else {
         $('admin-pin-error').classList.remove('hidden');
@@ -1653,7 +1804,7 @@
       appConfig.payment.upiId = $('cfg-upiId').value.trim() || '9460825584@upi';
       appConfig.payment.payeeName = $('cfg-payeeName').value.trim() || DEFAULT_CONFIG.payment.payeeName;
       appConfig.payment.mobile = $('cfg-payMobile').value.trim() || '+919460825584';
-      appConfig.payment.feeAmount = Math.max(1, Number($('cfg-feeAmount').value || 500));
+      appConfig.payment.feeAmount = Math.max(1, Number($('cfg-feeAmount').value || 2500));
       appConfig.payment.qrMinutes = Math.max(1, Math.min(60, Number($('cfg-qrMinutes').value || 10)));
       appConfig.payment.bankVerifyApi = $('cfg-bankVerifyApi').value.trim();
       appConfig.payment.showPayment = $('cfg-showPayment').checked;
@@ -1664,10 +1815,29 @@
     });
 
     // Cloud Sync Save & Test
-    $('btn-save-webhook').addEventListener('click', () => {
+    $('btn-save-webhook').addEventListener('click', async () => {
       appConfig.webhookUrl = $('cfg-webhookUrl').value.trim();
-      saveConfig(appConfig);
-      showToast('Cloud Webhook URL saved!');
+      saveConfig(appConfig, true);
+      showToast('Cloud Sync URL saved!');
+      if (appConfig.webhookUrl) {
+        const ok = await syncFromCloud();
+        if (ok) showToast('Synced latest config & students from cloud!');
+      }
+    });
+
+    $('btn-copy-sync-link').addEventListener('click', async () => {
+      const url = $('cfg-webhookUrl').value.trim() || appConfig.webhookUrl;
+      if (!url) {
+        showToast('Paste and save your Cloud Sync URL first.');
+        return;
+      }
+      const shareUrl = `${window.location.origin}${window.location.pathname}?sync=${encodeURIComponent(url)}`;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast('Shareable Sync Link copied! Open on any phone to auto-sync.');
+      } catch {
+        $('webhook-test-result').textContent = `Shareable Link: ${shareUrl}`;
+      }
     });
 
     $('btn-test-webhook').addEventListener('click', async () => {
@@ -1736,9 +1906,16 @@
 
   // ---------- Init ----------
   document.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const syncParam = params.get('sync');
+    if (syncParam && syncParam.startsWith('http')) {
+      appConfig.webhookUrl = syncParam;
+      saveConfig(appConfig, false);
+    }
     applySiteConfig();
     updateLivePaymentIndicators();
     initSignaturePad();
     bindEvents();
+    if (appConfig.webhookUrl) syncFromCloud();
   });
 })();

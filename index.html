@@ -217,44 +217,6 @@
           </div>
 
           <div class="field-group">
-            <label for="bloodGroup">Blood Group <span class="opt">(Optional)</span></label>
-            <select id="bloodGroup" name="bloodGroup">
-              <option value="">Select</option>
-              <option value="A+">A+</option>
-              <option value="A-">A-</option>
-              <option value="B+">B+</option>
-              <option value="B-">B-</option>
-              <option value="O+">O+</option>
-              <option value="O-">O-</option>
-              <option value="AB+">AB+</option>
-              <option value="AB-">AB-</option>
-            </select>
-          </div>
-
-          <div class="field-group">
-            <label for="uniformSize">Chef Coat / Uniform Size <span class="opt">(Optional)</span></label>
-            <select id="uniformSize" name="uniformSize">
-              <option value="">Select Size</option>
-              <option value="XS">XS</option>
-              <option value="S">S</option>
-              <option value="M">M</option>
-              <option value="L">L</option>
-              <option value="XL">XL</option>
-              <option value="XXL">XXL</option>
-            </select>
-          </div>
-
-          <div class="field-group">
-            <label for="hostelPref">Hostel / Transport Need <span class="opt">(Optional)</span></label>
-            <select id="hostelPref" name="hostelPref">
-              <option value="">Not Decided</option>
-              <option value="Day Scholar">Day Scholar (Own Transport)</option>
-              <option value="College Bus">Need College Bus / Transport</option>
-              <option value="Hostel Required">Need Hostel Accommodation</option>
-            </select>
-          </div>
-
-          <div class="field-group">
             <label for="bankAccountNote">Bank Account / IFSC Note <span class="opt">(Optional)</span></label>
             <input type="text" id="bankAccountNote" name="bankAccountNote" placeholder="Bank name / scholarship account note" />
           </div>
@@ -379,7 +341,7 @@
               </div>
               <div class="pay-metric">
                 <span>Registration Fee</span>
-                <strong class="fee-highlight" id="pay-idle-amount">₹500</strong>
+                <strong class="fee-highlight" id="pay-idle-amount">₹2500</strong>
               </div>
             </div>
             <div class="pay-idle-actions">
@@ -398,7 +360,7 @@
                 <span>QR Active — Expires &amp; Vanishes in: <strong id="qr-countdown">10:00</strong></span>
               </div>
               <div class="qr-svg-wrap" id="qr-svg-wrap"></div>
-              <p class="qr-scan-caption">Scan with GPay, PhonePe, Paytm or BHIM • Amount: <strong id="qr-amount-label">₹500</strong></p>
+              <p class="qr-scan-caption">Scan with GPay, PhonePe, Paytm or BHIM • Amount: <strong id="qr-amount-label">₹2500</strong></p>
               <a id="upi-deep-link" href="#" class="btn btn-secondary btn-sm">📱 Open UPI App Directly</a>
             </div>
 
@@ -745,7 +707,8 @@
                 <input type="url" id="cfg-webhookUrl" placeholder="https://script.google.com/macros/s/.../exec" />
               </div>
               <div class="btn-row">
-                <button type="button" class="btn btn-primary" id="btn-save-webhook">💾 Save Sync URL</button>
+                <button type="button" class="btn btn-primary" id="btn-save-webhook">💾 Save &amp; Sync Now</button>
+                <button type="button" class="btn btn-secondary" id="btn-copy-sync-link">🔗 Copy Shareable Sync Link</button>
                 <button type="button" class="btn btn-outline-light" id="btn-test-webhook">🔌 Send Test Ping</button>
               </div>
               <p id="webhook-test-result" class="muted-text mt-sm"></p>
