@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AK International College of Hotel Management — Student Registration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Confetti Canvas for Celebration -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Announcement Top Ticker -->
+  <div class="top-banner" id="top-banner">
+    <span class="banner-pill">NEW</span>
+    <span id="display-banner-text">Admissions Open 2026–27 • Speak with Counselor Chetna Mam at +91 94608 25584 • Almost everything is optional for quick registration!</span>
+  </div>
+
+  <!-- Hero Section -->
+  <header class="hero">
+    <div class="hero-bg-shapes" aria-hidden="true">
+      <span class="blob blob-1"></span>
+      <span class="blob blob-2"></span>
+      <span class="blob blob-3"></span>
+    </div>
+
+    <div class="container hero-inner">
+      <div class="hero-main">
+        <div class="college-badge">
+          <span class="badge-icon">🏨</span>
+          <span id="display-admission-badge">Admissions Open 2026–27</span>
+        </div>
+        <h1 id="display-college-name">AK International College of Hotel Management</h1>
+        <p class="hero-subtitle" id="display-tagline">
+          Launch your global career in Hospitality, Culinary Arts, Luxury Resort Operations &amp; Aviation! Fast, joyful student registration — fill basic details now and upload optional documents anytime.
+        </p>
+
+        <div class="hero-actions">
+          <a href="#registration-form" class="btn btn-primary btn-lg">Start Registration ✨</a>
+          <a href="#section-payment" class="btn btn-glass btn-lg">Quick Fee QR 💳</a>
+          <a href="#admin-panel-section" class="btn btn-outline-light btn-sm">Counselor / Admin ↓</a>
+        </div>
+
+        <div class="hero-highlights" id="display-highlights">
+          <span class="chip">👨‍🍳 100% Practical Kitchens</span>
+          <span class="chip">✈️ Global Internship Placements</span>
+          <span class="chip">🎓 Scholarship Support</span>
+          <span class="chip">⚡ 2-Min Quick Apply</span>
+        </div>
+      </div>
+
+      <aside class="counselor-card" aria-label="Admission Counselor Card">
+        <div class="counselor-avatar">CM</div>
+        <div class="counselor-meta">
+          <span class="counselor-role">Lead Admission Counselor</span>
+          <h2 id="display-counselor-name">Chetna Mam</h2>
+          <p class="counselor-msg" id="display-counselor-note">
+            "Welcome future hospitality leaders! Only Name, Parents' Names, 2 Contacts, Age, Gender &amp; Address are required. Everything else is completely optional!"
+          </p>
+          <div class="counselor-contact-row">
+            <a id="link-counselor-call" href="tel:+919460825584" class="mini-btn mini-call">📞 Call +91 94608 25584</a>
+            <a id="link-counselor-wa" href="https://wa.me/919460825584" target="_blank" rel="noopener" class="mini-btn mini-wa">💬 WhatsApp</a>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </header>
+
+  <!-- Sticky Step Progress Bar -->
+  <nav class="sticky-nav" aria-label="Registration Sections">
+    <div class="container sticky-nav-inner">
+      <div class="nav-pills">
+        <a href="#section-basic" class="nav-pill active">1. Basic Info <span class="req-dot">*</span></a>
+        <a href="#section-optional-info" class="nav-pill">2. Course &amp; Extra</a>
+        <a href="#section-documents" class="nav-pill">3. Documents &amp; 4-Page</a>
+        <a href="#section-selfie-sign" class="nav-pill">4. Selfie &amp; Sign</a>
+        <a href="#section-payment" class="nav-pill">5. Fee QR</a>
+      </div>
+      <div class="progress-wrap" title="Required fields completion">
+        <div class="progress-label">
+          <span>Required: <strong id="req-progress-text">0/8</strong></span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="req-progress-bar"></div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Registration Form -->
+  <main class="container main-content">
+    <form id="registration-form" novalidate>
+      <!-- SECTION 1: REQUIRED BASIC INFO -->
+      <section class="form-card card-pop-1" id="section-basic">
+        <div class="section-header">
+          <div>
+            <span class="step-tag tag-required">Step 1 • Mandatory Fields</span>
+            <h2>Student &amp; Family Details</h2>
+            <p class="section-desc">Only these <strong>8 fields</strong> are required. Everything after this section is 100% optional!</p>
+          </div>
+          <div class="section-emoji" aria-hidden="true">🪪</div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field-group">
+            <label for="studentName">Student Full Name <span class="req">*</span></label>
+            <input type="text" id="studentName" name="studentName" placeholder="e.g. Aarav Sharma" required autocomplete="name" />
+          </div>
+
+          <div class="field-group">
+            <label for="fatherName">Father's Name <span class="req">*</span></label>
+            <input type="text" id="fatherName" name="fatherName" placeholder="e.g. Rajesh Sharma" required />
+          </div>
+
+          <div class="field-group">
+            <label for="motherName">Mother's Name <span class="req">*</span></label>
+            <input type="text" id="motherName" name="motherName" placeholder="e.g. Sunita Sharma" required />
+          </div>
+
+          <div class="field-group">
+            <label for="studentContact">Student Contact Number <span class="req">*</span></label>
+            <input type="tel" id="studentContact" name="studentContact" placeholder="10-digit student mobile" pattern="[0-9+\-\s]{10,15}" required />
+          </div>
+
+          <div class="field-group">
+            <label for="fatherContact">Father's Contact Number <span class="req">*</span></label>
+            <input type="tel" id="fatherContact" name="fatherContact" placeholder="10-digit father mobile" pattern="[0-9+\-\s]{10,15}" required />
+          </div>
+
+          <div class="grid-2-tight">
+            <div class="field-group">
+              <label for="age">Age (Years) <span class="req">*</span></label>
+              <input type="number" id="age" name="age" min="14" max="60" placeholder="e.g. 18" required />
+            </div>
+
+            <div class="field-group">
+              <label for="gender">Gender <span class="req">*</span></label>
+              <select id="gender" name="gender" required>
+                <option value="">Select Gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group mt-md">
+          <label for="address">Full Residential Address <span class="req">*</span></label>
+          <textarea id="address" name="address" rows="2" placeholder="House No., Street / Mohalla, City / Tehsil, District, State, PIN Code" required></textarea>
+        </div>
+      </section>
+
+      <!-- SECTION 2: OPTIONAL COURSE & EXTRA DETAILS -->
+      <section class="form-card card-pop-2" id="section-optional-info">
+        <div class="section-header">
+          <div>
+            <span class="step-tag tag-optional">Step 2 • All Optional</span>
+            <h2>Course Choice &amp; Extra Details</h2>
+            <p class="section-desc">Fill whichever details you have handy — you can skip any field here.</p>
+          </div>
+          <div class="section-emoji" aria-hidden="true">🎓</div>
+        </div>
+
+        <div class="grid-3">
+          <div class="field-group">
+            <label for="course">Preferred Course <span class="opt">(Optional)</span></label>
+            <select id="course" name="course">
+              <option value="">Decide later with Chetna Mam</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="email">Email Address <span class="opt">(Optional)</span></label>
+            <input type="email" id="email" name="email" placeholder="student@example.com" />
+          </div>
+
+          <div class="field-group">
+            <label for="dob">Date of Birth <span class="opt">(Optional)</span></label>
+            <input type="date" id="dob" name="dob" />
+          </div>
+
+          <div class="field-group">
+            <label for="category">Category <span class="opt">(Optional)</span></label>
+            <select id="category" name="category">
+              <option value="">Select Category</option>
+              <option value="General">General</option>
+              <option value="OBC">OBC</option>
+              <option value="SC">SC</option>
+              <option value="ST">ST</option>
+              <option value="EWS">EWS</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="tenthPercent">10th % / Board <span class="opt">(Optional)</span></label>
+            <input type="text" id="tenthPercent" name="tenthPercent" placeholder="e.g. 78% CBSE (2024)" />
+          </div>
+
+          <div class="field-group">
+            <label for="twelfthPercent">12th % / Stream <span class="opt">(Optional)</span></label>
+            <input type="text" id="twelfthPercent" name="twelfthPercent" placeholder="e.g. 82% Commerce (2026)" />
+          </div>
+
+          <div class="field-group">
+            <label for="aadhaarNumber">Aadhaar Number <span class="opt">(Optional)</span></label>
+            <input type="text" id="aadhaarNumber" name="aadhaarNumber" maxlength="14" placeholder="XXXX-XXXX-XXXX" />
+          </div>
+
+          <div class="field-group">
+            <label for="janaadhaarNumber">Jan Aadhaar Number <span class="opt">(Optional)</span></label>
+            <input type="text" id="janaadhaarNumber" name="janaadhaarNumber" placeholder="10-digit Jan Aadhaar ID" />
+          </div>
+
+          <div class="field-group">
+            <label for="bloodGroup">Blood Group <span class="opt">(Optional)</span></label>
+            <select id="bloodGroup" name="bloodGroup">
+              <option value="">Select</option>
+              <option value="A+">A+</option>
+              <option value="A-">A-</option>
+              <option value="B+">B+</option>
+              <option value="B-">B-</option>
+              <option value="O+">O+</option>
+              <option value="O-">O-</option>
+              <option value="AB+">AB+</option>
+              <option value="AB-">AB-</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="uniformSize">Chef Coat / Uniform Size <span class="opt">(Optional)</span></label>
+            <select id="uniformSize" name="uniformSize">
+              <option value="">Select Size</option>
+              <option value="XS">XS</option>
+              <option value="S">S</option>
+              <option value="M">M</option>
+              <option value="L">L</option>
+              <option value="XL">XL</option>
+              <option value="XXL">XXL</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="hostelPref">Hostel / Transport Need <span class="opt">(Optional)</span></label>
+            <select id="hostelPref" name="hostelPref">
+              <option value="">Not Decided</option>
+              <option value="Day Scholar">Day Scholar (Own Transport)</option>
+              <option value="College Bus">Need College Bus / Transport</option>
+              <option value="Hostel Required">Need Hostel Accommodation</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="bankAccountNote">Bank Account / IFSC Note <span class="opt">(Optional)</span></label>
+            <input type="text" id="bankAccountNote" name="bankAccountNote" placeholder="Bank name / scholarship account note" />
+          </div>
+        </div>
+
+        <!-- Dynamic Custom Fields Added via Admin Panel -->
+        <div id="custom-fields-container" class="custom-fields-grid"></div>
+      </section>
+
+      <!-- SECTION 3: OPTIONAL DOCUMENTS VAULT -->
+      <section class="form-card card-pop-3" id="section-documents">
+        <div class="section-header">
+          <div>
+            <span class="step-tag tag-optional">Step 3 • All Optional Uploads</span>
+            <h2>Document Uploads &amp; 4-Page Form</h2>
+            <p class="section-desc">Upload photos or PDFs of whichever documents are ready right now. Missing documents can be submitted later to Chetna Mam.</p>
+          </div>
+          <div class="section-emoji" aria-hidden="true">📂</div>
+        </div>
+
+        <div class="docs-grid" id="docs-grid">
+          <!-- Rendered cleanly by JS from DOCUMENT_DEFS so Admin can toggle/rename labels -->
+        </div>
+      </section>
+
+      <!-- SECTION 4: SELFIE & DIGITAL SIGNATURE -->
+      <section class="form-card card-pop-4" id="section-selfie-sign">
+        <div class="section-header">
+          <div>
+            <span class="step-tag tag-optional">Step 4 • Optional Identity</span>
+            <h2>Live Selfie &amp; Digital Signature</h2>
+            <p class="section-desc">Snap a live selfie right from your phone/webcam and draw your signature cleanly.</p>
+          </div>
+          <div class="section-emoji" aria-hidden="true">🤳</div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Selfie Capture Box -->
+          <div class="studio-box">
+            <div class="studio-head">
+              <h3>📸 Student Live Selfie <span class="opt">(Optional)</span></h3>
+              <span class="status-pill" id="selfie-status">Not Captured</span>
+            </div>
+
+            <div class="selfie-stage" id="selfie-stage">
+              <div class="selfie-placeholder" id="selfie-placeholder">
+                <span>😊</span>
+                <p>Click "Start Camera" to take a quick live selfie, or upload a photo.</p>
+              </div>
+              <video id="selfie-video" autoplay playsinline muted class="hidden"></video>
+              <img id="selfie-preview" alt="Captured student selfie" class="hidden" />
+              <canvas id="selfie-canvas" class="hidden"></canvas>
+            </div>
+
+            <div class="studio-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-start-camera">📷 Start Camera</button>
+              <button type="button" class="btn btn-primary btn-sm hidden" id="btn-snap-selfie">✨ Capture Snap</button>
+              <button type="button" class="btn btn-outline btn-sm hidden" id="btn-retake-selfie">🔄 Retake</button>
+              <label class="btn btn-outline btn-sm file-btn">
+                📁 Upload Photo
+                <input type="file" id="selfie-file-input" accept="image/*" capture="user" hidden />
+              </label>
+              <button type="button" class="btn btn-ghost btn-sm hidden" id="btn-clear-selfie">✖ Clear</button>
+            </div>
+          </div>
+
+          <!-- Signature Pad Box -->
+          <div class="studio-box">
+            <div class="studio-head">
+              <h3>✍️ Student Signature <span class="opt">(Optional)</span></h3>
+              <span class="status-pill" id="sign-status">Not Signed</span>
+            </div>
+
+            <div class="sign-stage">
+              <canvas id="signature-pad" width="520" height="220"></canvas>
+              <span class="sign-hint" id="sign-hint">Sign inside this box with mouse or finger</span>
+            </div>
+
+            <div class="studio-actions">
+              <div class="pen-colors" role="group" aria-label="Pen Color">
+                <button type="button" class="color-dot active" data-color="#181838" style="background:#181838" title="Navy Ink"></button>
+                <button type="button" class="color-dot" data-color="#1d4ed8" style="background:#1d4ed8" title="Blue Ink"></button>
+                <button type="button" class="color-dot" data-color="#0f172a" style="background:#0f172a" title="Black Ink"></button>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-clear-sign">🧹 Clear Pad</button>
+              <label class="btn btn-outline btn-sm file-btn">
+                📁 Upload Sign Image
+                <input type="file" id="sign-file-input" accept="image/*" hidden />
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: PAYMENT GATEWAY (10-MIN UPI QR) -->
+      <section class="form-card card-pop-5" id="section-payment">
+        <div class="section-header">
+          <div>
+            <span class="step-tag tag-optional">Step 5 • Optional Registration Fee</span>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <h2 style="margin:0;">Instant UPI QR Payment Gateway</h2>
+              <span class="pay-status-pill pay-pill-unpaid" id="pay-live-badge">● UNPAID</span>
+            </div>
+            <p class="section-desc">
+              Pay directly to <strong id="pay-display-payee">AK International College (Chetna Mam)</strong> • Mobile: <strong id="pay-display-mobile">+919460825584</strong>. QR remains active for <strong id="pay-display-mins">10</strong> minutes and vanishes upon completion or expiry.
+            </p>
+          </div>
+          <div class="section-emoji" aria-hidden="true">📲</div>
+        </div>
+
+        <div class="payment-shell" id="payment-shell">
+          <!-- State A: Initial Idle -->
+          <div class="pay-idle" id="pay-state-idle">
+            <div class="pay-summary-row">
+              <div class="pay-metric">
+                <span>Payee Mobile</span>
+                <strong id="pay-idle-mobile">+91 94608 25584</strong>
+              </div>
+              <div class="pay-metric">
+                <span>UPI Handle</span>
+                <strong id="pay-idle-upi">9460825584@upi</strong>
+              </div>
+              <div class="pay-metric">
+                <span>Registration Fee</span>
+                <strong class="fee-highlight" id="pay-idle-amount">₹500</strong>
+              </div>
+            </div>
+            <div class="pay-idle-actions">
+              <button type="button" class="btn btn-primary btn-lg" id="btn-generate-qr">
+                ⚡ Generate 10-Min UPI QR Code
+              </button>
+              <span class="pay-opt-note">Completely optional — you can submit the form without paying right now.</span>
+            </div>
+          </div>
+
+          <!-- State B: Active 10-Min QR Code -->
+          <div class="pay-active hidden" id="pay-state-active">
+            <div class="qr-card-panel">
+              <div class="qr-timer-bar">
+                <span class="live-dot"></span>
+                <span>QR Active — Expires &amp; Vanishes in: <strong id="qr-countdown">10:00</strong></span>
+              </div>
+              <div class="qr-svg-wrap" id="qr-svg-wrap"></div>
+              <p class="qr-scan-caption">Scan with GPay, PhonePe, Paytm or BHIM • Amount: <strong id="qr-amount-label">₹500</strong></p>
+              <a id="upi-deep-link" href="#" class="btn btn-secondary btn-sm">📱 Open UPI App Directly</a>
+            </div>
+
+            <div class="pay-confirm-panel">
+              <h3>Confirm Payment &amp; Bank Check</h3>
+              <p class="confirm-note">
+                Once you complete the UPI transfer to <strong id="confirm-target-mobile">+919460825584</strong>, enter your 12-digit UTR / Transaction ID below and click confirm. The QR code will automatically vanish once recorded/verified.
+              </p>
+
+              <div class="field-group">
+                <label for="utrInput">12-Digit UTR / UPI Reference ID</label>
+                <input type="text" id="utrInput" placeholder="e.g. 612345678901" maxlength="32" />
+              </div>
+
+              <div class="field-group">
+                <label for="payScreenshotInput">Payment Screenshot <span class="opt">(Optional)</span></label>
+                <input type="file" id="payScreenshotInput" accept="image/*" />
+              </div>
+
+              <div class="confirm-btn-row">
+                <button type="button" class="btn btn-success" id="btn-confirm-payment">
+                  ✅ Verify &amp; Complete Payment
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-qr">
+                  Cancel / Hide QR
+                </button>
+              </div>
+              <p class="bank-api-note" id="bank-api-status-note">
+                ℹ️ Static GitHub Pages mode: Records your UTR &amp; notifies Counselor Chetna Mam for bank SMS/passbook confirmation (or connects automatically if a Payment Gateway API URL is set in Admin).
+              </p>
+            </div>
+          </div>
+
+          <!-- State C: QR Vanished - Completed -->
+          <div class="pay-done hidden" id="pay-state-done">
+            <div class="done-badge">✅</div>
+            <h3 id="pay-done-title">Payment Recorded — QR Code Vanished</h3>
+            <p id="pay-done-details"></p>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-reset-payment">Generate Another Payment QR</button>
+          </div>
+
+          <!-- State D: QR Vanished - Expired -->
+          <div class="pay-expired hidden" id="pay-state-expired">
+            <div class="done-badge">⏱️</div>
+            <h3>10-Minute QR Session Expired &amp; Vanished</h3>
+            <p>For your security, the previous QR code was automatically cleared after 10 minutes.</p>
+            <button type="button" class="btn btn-primary" id="btn-regen-qr">🔄 Generate Fresh 10-Min QR Code</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SUBMIT BAR -->
+      <div class="submit-bar">
+        <div class="submit-info">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px;">
+            <h3 style="margin:0;">Ready to Join AK International College of Hotel Management?</h3>
+            <span class="pay-status-pill pay-pill-unpaid" id="submit-payment-pill">Fee: UNPAID</span>
+          </div>
+          <p id="submit-readiness-msg">Fill the 8 required fields above to submit your registration.</p>
+        </div>
+        <div class="submit-actions">
+          <button type="button" class="btn btn-outline" id="btn-reset-form">Clear Form</button>
+          <button type="submit" class="btn btn-primary btn-xl" id="btn-submit-form">
+            🎉 Submit Registration
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <!-- CELEBRATION / REGISTRATION PASS MODAL/CARD -->
+    <section class="pass-card hidden" id="registration-success-card" aria-live="polite">
+      <div class="pass-header">
+        <div>
+          <span class="pass-tag">OFFICIAL PROVISIONAL PASS</span>
+          <h2 id="pass-college-title">AK International College of Hotel Management</h2>
+          <p>Counselor: <strong id="pass-counselor">Chetna Mam</strong> • Helpline: <strong id="pass-phone">+919460825584</strong></p>
+        </div>
+        <div class="pass-id-box">
+          <span>Registration ID</span>
+          <strong id="pass-reg-id">AKHM-2026-0001</strong>
+        </div>
+      </div>
+
+      <div class="pass-body" id="pass-body-content"></div>
+
+      <div class="pass-actions no-print">
+        <button type="button" class="btn btn-primary" id="btn-print-pass">🖨️ Print / Save PDF Pass</button>
+        <a id="btn-wa-share-pass" href="#" target="_blank" rel="noopener" class="btn btn-success">💬 Send Details to Chetna Mam on WhatsApp</a>
+        <button type="button" class="btn btn-outline" id="btn-new-registration">➕ Register Another Student</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ADMIN PANEL AT THE MOST BOTTOM -->
+  <footer class="admin-footer" id="admin-panel-section">
+    <div class="container">
+      <div class="footer-top-strip">
+        <div>
+          <strong id="footer-college-name">AK International College of Hotel Management</strong>
+          <p class="footer-sub">Admission Portal • Counselor: <span id="footer-counselor">Chetna Mam</span> (+91 94608 25584) • Ready for GitHub Pages</p>
+        </div>
+        <button type="button" class="btn btn-glass btn-sm" id="btn-toggle-admin-lock">
+          🔐 Open Admin Backend Panel
+        </button>
+      </div>
+
+      <!-- Admin PIN Unlock Card -->
+      <div class="admin-lock-box hidden" id="admin-lock-box">
+        <div class="lock-inner">
+          <h3>🔐 Admin &amp; Counselor Backend Access</h3>
+          <p>Enter your Admin PIN to manage student submissions, verify payments, edit site content, add custom fields, and configure cloud sync.</p>
+          <div class="lock-form-row">
+            <input type="password" id="admin-pin-input" placeholder="Enter Admin PIN" autocomplete="current-password" />
+            <button type="button" class="btn btn-primary" id="btn-unlock-admin">Unlock Panel</button>
+          </div>
+          <p class="pin-hint">Default PIN for first-time setup: <code>CHETNA2026</code> (change anytime inside Settings)</p>
+          <p class="error-text hidden" id="admin-pin-error">Incorrect PIN. Please try again.</p>
+        </div>
+      </div>
+
+      <!-- Unlocked Admin Dashboard -->
+      <div class="admin-dashboard hidden" id="admin-dashboard">
+        <div class="admin-bar">
+          <div>
+            <h2>🛠️ Admin &amp; Counselor Control Center</h2>
+            <p>Changes save immediately and update the live registration site.</p>
+          </div>
+          <div class="admin-bar-actions">
+            <button type="button" class="btn btn-outline-light btn-sm" id="btn-add-demo-student">🧪 Add Sample Student</button>
+            <button type="button" class="btn btn-outline-light btn-sm" id="btn-lock-admin">🔒 Lock Panel</button>
+          </div>
+        </div>
+
+        <div class="admin-tabs" role="tablist">
+          <button type="button" class="admin-tab active" data-tab="submissions">📋 Submissions (<span id="admin-sub-count">0</span>)</button>
+          <button type="button" class="admin-tab" data-tab="site-editor">🎨 Edit Site &amp; Courses</button>
+          <button type="button" class="admin-tab" data-tab="custom-fields">➕ Custom Fields</button>
+          <button type="button" class="admin-tab" data-tab="payment-config">💳 Payment &amp; QR</button>
+          <button type="button" class="admin-tab" data-tab="cloud-sync">☁️ Cloud Backend Sync</button>
+          <button type="button" class="admin-tab" data-tab="settings-guide">🚀 GitHub &amp; Security</button>
+        </div>
+
+        <!-- TAB 1: SUBMISSIONS -->
+        <div class="admin-tab-pane active" id="tab-submissions">
+          <div class="stats-row" id="admin-stats-row"></div>
+
+          <div class="admin-toolbar">
+            <input type="search" id="admin-search" placeholder="Search by name, ID, contact, course, UTR..." />
+            <select id="admin-filter-pay">
+              <option value="all">All Payment Statuses</option>
+              <option value="Verified">PAID (Green — Verified)</option>
+              <option value="UTR Submitted">PENDING VERIFY (Amber — Manual Check)</option>
+              <option value="Unpaid">UNPAID (Red)</option>
+            </select>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-export-csv">📥 Export CSV</button>
+            <button type="button" class="btn btn-outline-light btn-sm" id="btn-export-json">💾 Backup JSON</button>
+            <label class="btn btn-outline-light btn-sm file-btn">
+              📤 Import JSON
+              <input type="file" id="import-json-input" accept="application/json" hidden />
+            </label>
+          </div>
+
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Reg ID</th>
+                  <th>Student &amp; Family</th>
+                  <th>Contacts</th>
+                  <th>Course / Docs</th>
+                  <th>Payment</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-submissions-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 2: EDIT SITE & COURSES -->
+        <div class="admin-tab-pane" id="tab-site-editor">
+          <div class="admin-grid-2">
+            <div class="admin-panel-box">
+              <h3>🏫 Branding, Counselor &amp; Text</h3>
+              <div class="field-group">
+                <label for="cfg-collegeName">College Name</label>
+                <input type="text" id="cfg-collegeName" />
+              </div>
+              <div class="field-group">
+                <label for="cfg-admissionBadge">Top Admission Badge</label>
+                <input type="text" id="cfg-admissionBadge" />
+              </div>
+              <div class="field-group">
+                <label for="cfg-bannerText">Top Announcement Bar</label>
+                <input type="text" id="cfg-bannerText" />
+              </div>
+              <div class="field-group">
+                <label for="cfg-tagline">Hero Subtitle / Tagline</label>
+                <textarea id="cfg-tagline" rows="2"></textarea>
+              </div>
+              <div class="grid-2-tight">
+                <div class="field-group">
+                  <label for="cfg-counselorName">Counselor Name</label>
+                  <input type="text" id="cfg-counselorName" />
+                </div>
+                <div class="field-group">
+                  <label for="cfg-counselorPhone">Counselor Phone / WhatsApp</label>
+                  <input type="text" id="cfg-counselorPhone" />
+                </div>
+              </div>
+              <div class="field-group">
+                <label for="cfg-counselorNote">Counselor Welcome Quote</label>
+                <textarea id="cfg-counselorNote" rows="2"></textarea>
+              </div>
+              <div class="field-group">
+                <label for="cfg-theme">Poppy Color Theme</label>
+                <select id="cfg-theme">
+                  <option value="coral-pop">Coral &amp; Saffron Pop (Default)</option>
+                  <option value="royal-gold">Royal Navy &amp; Gold Hospitality</option>
+                  <option value="mint-breeze">Fresh Mint &amp; Turquoise</option>
+                  <option value="berry-spark">Berry &amp; Sunset Magenta</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="admin-panel-box">
+              <h3>📚 Courses &amp; Document Toggles</h3>
+              <div class="field-group">
+                <label for="cfg-courses">Courses List (one per line)</label>
+                <textarea id="cfg-courses" rows="6"></textarea>
+              </div>
+              <div class="field-group">
+                <label for="cfg-highlights">Hero Highlight Chips (comma-separated)</label>
+                <input type="text" id="cfg-highlights" />
+              </div>
+              <h4>Optional Document Slots Active</h4>
+              <div class="doc-toggle-list" id="cfg-doc-toggles"></div>
+            </div>
+          </div>
+          <div class="admin-save-row">
+            <button type="button" class="btn btn-primary" id="btn-save-site-cfg">💾 Save Site Changes</button>
+          </div>
+        </div>
+
+        <!-- TAB 3: CUSTOM FIELDS BUILDER -->
+        <div class="admin-tab-pane" id="tab-custom-fields">
+          <div class="admin-grid-2">
+            <div class="admin-panel-box">
+              <h3>➕ Add a New Field to Registration Form</h3>
+              <p class="muted-text">Add anything else you remember later (e.g., Passport Number, Scholarship Code, Reference Name, Father Occupation, Previous School, Extra Certificate).</p>
+              <div class="field-group">
+                <label for="new-cf-label">Field Label</label>
+                <input type="text" id="new-cf-label" placeholder="e.g. Father's Occupation / Referral Name" />
+              </div>
+              <div class="grid-2-tight">
+                <div class="field-group">
+                  <label for="new-cf-type">Field Type</label>
+                  <select id="new-cf-type">
+                    <option value="text">Short Text</option>
+                    <option value="number">Number</option>
+                    <option value="date">Date</option>
+                    <option value="textarea">Long Text / Note</option>
+                    <option value="select">Dropdown Options</option>
+                    <option value="file">Document / Photo Upload</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="new-cf-required">Requirement</label>
+                  <select id="new-cf-required">
+                    <option value="false">Optional (Recommended)</option>
+                    <option value="true">Required (*)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-group hidden" id="new-cf-options-wrap">
+                <label for="new-cf-options">Dropdown Choices (comma-separated)</label>
+                <input type="text" id="new-cf-options" placeholder="Option A, Option B, Option C" />
+              </div>
+              <button type="button" class="btn btn-primary" id="btn-add-custom-field">➕ Add Field to Form</button>
+            </div>
+
+            <div class="admin-panel-box">
+              <h3>📑 Active Custom Fields</h3>
+              <div id="admin-custom-fields-list" class="cf-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: PAYMENT & QR SETTINGS -->
+        <div class="admin-tab-pane" id="tab-payment-config">
+          <div class="admin-panel-box">
+            <h3>💳 UPI QR &amp; Bank Verification Settings</h3>
+            <div class="admin-grid-2">
+              <div>
+                <div class="field-group">
+                  <label for="cfg-upiId">Payee UPI ID (VPA linked to +919460825584)</label>
+                  <input type="text" id="cfg-upiId" placeholder="e.g. 9460825584@ybl or 9460825584@upi" />
+                </div>
+                <div class="field-group">
+                  <label for="cfg-payeeName">Payee Display Name</label>
+                  <input type="text" id="cfg-payeeName" />
+                </div>
+                <div class="field-group">
+                  <label for="cfg-payMobile">Payee Mobile Number</label>
+                  <input type="text" id="cfg-payMobile" />
+                </div>
+              </div>
+              <div>
+                <div class="grid-2-tight">
+                  <div class="field-group">
+                    <label for="cfg-feeAmount">Registration Fee (₹ INR)</label>
+                    <input type="number" id="cfg-feeAmount" min="1" />
+                  </div>
+                  <div class="field-group">
+                    <label for="cfg-qrMinutes">QR Timer Duration (Minutes)</label>
+                    <input type="number" id="cfg-qrMinutes" min="1" max="60" />
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label for="cfg-bankVerifyApi">Live Bank / Payment Gateway Verification API URL (Optional)</label>
+                  <input type="url" id="cfg-bankVerifyApi" placeholder="https://your-backend.example.com/verify-upi" />
+                  <small class="muted-text">Leave blank on static GitHub Pages to use UTR capture + Counselor verification. If you connect Razorpay/Cashfree/server webhook later, paste the GET/POST verify URL here.</small>
+                </div>
+                <div class="checkbox-row">
+                  <input type="checkbox" id="cfg-showPayment" />
+                  <label for="cfg-showPayment">Show Payment Section on Registration Page</label>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-save-pay-cfg">💾 Save Payment Settings</button>
+          </div>
+        </div>
+
+        <!-- TAB 5: CLOUD BACKEND SYNC -->
+        <div class="admin-tab-pane" id="tab-cloud-sync">
+          <div class="admin-grid-2">
+            <div class="admin-panel-box">
+              <h3>☁️ Connect Google Sheets / Webhook Backend</h3>
+              <p class="muted-text">
+                GitHub Pages hosts static files, so without a cloud URL, student entries save only in the student's browser. Paste a <strong>Google Apps Script Web App URL</strong> (free!) or any JSON Webhook below so every student submission lands straight in Chetna Mam's Google Sheet &amp; Drive!
+              </p>
+              <div class="field-group">
+                <label for="cfg-webhookUrl">Webhook / Google Apps Script Web App URL</label>
+                <input type="url" id="cfg-webhookUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary" id="btn-save-webhook">💾 Save Sync URL</button>
+                <button type="button" class="btn btn-outline-light" id="btn-test-webhook">🔌 Send Test Ping</button>
+              </div>
+              <p id="webhook-test-result" class="muted-text mt-sm"></p>
+            </div>
+
+            <div class="admin-panel-box">
+              <h3>📜 Free Google Apps Script (Copy &amp; Deploy)</h3>
+              <p class="muted-text">1) Create a Google Sheet → Extensions → Apps Script → Paste this → Deploy as Web App (Anyone can access) → Paste URL on the left.</p>
+              <textarea id="apps-script-template" rows="10" readonly></textarea>
+              <button type="button" class="btn btn-secondary btn-sm mt-sm" id="btn-copy-apps-script">📋 Copy Apps Script Code</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 6: GITHUB PAGES & SECURITY -->
+        <div class="admin-tab-pane" id="tab-settings-guide">
+          <div class="admin-grid-2">
+            <div class="admin-panel-box">
+              <h3>🔑 Change Admin PIN &amp; Config Backup</h3>
+              <div class="field-group">
+                <label for="cfg-new-pin">New Admin PIN</label>
+                <input type="text" id="cfg-new-pin" placeholder="Enter new PIN (min 4 chars)" />
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary" id="btn-change-pin">🔐 Update PIN</button>
+                <button type="button" class="btn btn-outline-light" id="btn-export-config">📤 Export Site Config JSON</button>
+                <button type="button" class="btn btn-danger-outline" id="btn-reset-defaults">⚠️ Reset Site Defaults</button>
+              </div>
+              <p class="muted-text mt-sm">Tip: After customizing your site in Admin, click "Export Site Config JSON" if you want to hardcode your changes into GitHub for all visitors.</p>
+            </div>
+
+            <div class="admin-panel-box">
+              <h3>🚀 Publish on GitHub Pages in 4 Steps</h3>
+              <ol class="guide-list">
+                <li>Create a new public repository on <strong>GitHub.com</strong> (e.g. <code>ak-hotel-management-registration</code>).</li>
+                <li>Upload <code>index.html</code>, <code>styles.css</code>, <code>qr.js</code>, <code>app.js</code>, and <code>README.md</code> to the <code>main</code> branch.</li>
+                <li>Go to <strong>Settings → Pages</strong> → Source: <em>Deploy from a branch</em> → Branch: <code>main</code> / <code>/(root)</code> → Save.</li>
+                <li>Share your live <code>https://&lt;username&gt;.github.io/ak-hotel-management-registration/</code> link with students &amp; Counselor Chetna Mam!</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- STUDENT DOSSIER MODAL (ADMIN) -->
+  <div class="modal-backdrop hidden" id="dossier-modal" role="dialog" aria-modal="true" aria-labelledby="dossier-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="dossier-title">Student Registration Dossier</h3>
+        <button type="button" class="btn-close-modal" id="btn-close-dossier" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" id="dossier-body"></div>
+      <div class="modal-foot" id="dossier-foot"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <script src="qr.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
