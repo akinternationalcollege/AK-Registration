@@ -1433,6 +1433,11 @@ textarea:focus {
 }
 
 /* Returning Student Portal */
+.student-portal-card {
+  scroll-margin-top: 76px;
+  border: 2px solid var(--accent);
+}
+
 .student-portal-card::before {
   background: linear-gradient(90deg, #0ea5a4, #6366f1);
 }

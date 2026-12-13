@@ -1726,12 +1726,22 @@ function doPost(e) {
   }
 
   function openStudentPortal() {
-    $('student-portal-section').classList.remove('hidden');
+    const sec = $('student-portal-section');
+    sec.classList.remove('hidden');
     $('registration-form').classList.add('hidden');
     $('registration-success-card').classList.add('hidden');
     $('portal-lookup-error').classList.add('hidden');
-    $('student-portal-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    $('portal-username-input').focus();
+    document.querySelectorAll('.nav-pill').forEach((p) => p.classList.remove('active'));
+    if ($('nav-student-portal')) $('nav-student-portal').classList.add('active');
+    const topY = Math.max(0, sec.getBoundingClientRect().top + window.scrollY - 76);
+    window.scrollTo({ top: topY, behavior: 'smooth' });
+    setTimeout(() => {
+      try {
+        $('portal-username-input').focus({ preventScroll: true });
+      } catch {
+        // Ignore on older browsers
+      }
+    }, 50);
   }
 
   function closeStudentPortal() {
@@ -1741,6 +1751,9 @@ function doPost(e) {
     $('portal-dashboard').classList.add('hidden');
     $('portal-dashboard').innerHTML = '';
     $('registration-form').classList.remove('hidden');
+    document.querySelectorAll('.nav-pill').forEach((p) => p.classList.remove('active'));
+    const firstPill = document.querySelector('.nav-pill');
+    if (firstPill) firstPill.classList.add('active');
   }
 
   async function lookupStudentByUsername() {
